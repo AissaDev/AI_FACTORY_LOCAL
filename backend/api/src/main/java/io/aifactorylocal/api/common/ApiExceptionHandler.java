@@ -1,6 +1,7 @@
 package io.aifactorylocal.api.common;
 
 import io.aifactorylocal.api.project.ProjectNotFoundException;
+import io.aifactorylocal.api.runtime.ollama.ModelRuntimeUnavailableException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.web.bind.MethodArgumentNotValidException;
@@ -16,6 +17,13 @@ public class ApiExceptionHandler {
     ProblemDetail handleProjectNotFound(ProjectNotFoundException exception) {
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, exception.getMessage());
         problem.setTitle("Project not found");
+        return problem;
+    }
+
+    @ExceptionHandler(ModelRuntimeUnavailableException.class)
+    ProblemDetail handleRuntimeUnavailable(ModelRuntimeUnavailableException exception) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.SERVICE_UNAVAILABLE, exception.getMessage());
+        problem.setTitle("Model runtime unavailable");
         return problem;
     }
 

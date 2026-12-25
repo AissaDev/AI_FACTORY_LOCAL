@@ -264,3 +264,21 @@ The general idea of a local AI factory is not owned through copyright. The proje
 **AI_FACTORY_LOCAL** — Your local AI model factory.
 
 Build specialized AI. Keep control of your data.
+
+
+## First local model connection (Ollama)
+
+The Model Hub foundation can discover models from a local [Ollama](https://ollama.com/) runtime. Install and start Ollama on the same machine as the Spring Boot API, then pull at least one model:
+
+```bash
+ollama pull qwen2.5:7b
+```
+
+Start the API with the default endpoint `http://localhost:11434`, or override it with the `OLLAMA_BASE_URL` environment variable. The browser never calls Ollama directly; requests pass through the backend adapter.
+
+Available endpoints:
+
+- `GET /api/v1/model-runtimes/ollama/status` — connection status and discovered model count.
+- `GET /api/v1/model-runtimes/ollama/models` — installed model metadata.
+
+If Ollama is unavailable, the API returns HTTP 503 with a Problem Details response. This integration is a local model-discovery adapter; model inference, generation and training orchestration are separate roadmap items.
