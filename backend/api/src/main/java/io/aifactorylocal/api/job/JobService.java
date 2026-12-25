@@ -1,6 +1,7 @@
 package io.aifactorylocal.api.job;
 
 import io.aifactorylocal.api.project.ProjectRepository;
+import io.aifactorylocal.api.project.ProjectNotFoundException;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -22,7 +23,7 @@ public class JobService {
 
     public JobResponse create(CreateJobRequest request) {
         if (!projectRepository.existsById(request.projectId())) {
-            throw new IllegalArgumentException("Project not found: " + request.projectId());
+            throw new ProjectNotFoundException(request.projectId());
         }
         JobEntity job = new JobEntity(request.projectId(), request.type(), request.name().trim(),
                 normalizeDescription(request.description()));
@@ -32,7 +33,7 @@ public class JobService {
     @Transactional(readOnly = true)
     public List<JobResponse> findAll(UUID projectId) {
         if (!projectRepository.existsById(projectId)) {
-            throw new IllegalArgumentException("Project not found: " + projectId);
+            throw new ProjectNotFoundException(projectId);
         }
         return jobRepository.findAllByProjectId(projectId, Sort.by(Sort.Direction.DESC, "createdAt"))
                 .stream().map(JobResponse::from).toList();
