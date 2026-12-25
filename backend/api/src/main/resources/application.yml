@@ -1,0 +1,23 @@
+spring:
+  application:
+    name: ai-factory-local-api
+
+server:
+  port: ${SERVER_PORT:8080}
+  shutdown: graceful
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      probes:
+        enabled: true
+
+info:
+  app:
+    name: AI Factory Local API
+    description: Local-first AI model factory control plane
+    version: 0.1.0-SNAPSHOT
