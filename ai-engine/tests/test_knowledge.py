@@ -40,6 +40,12 @@ def test_ingests_markdown_into_a_new_qdrant_collection() -> None:
             assert len(points[0]["vector"]) == 3
             return httpx.Response(200, json={"result": {"status": "completed"}})
 
+        if request.method == "POST" and request.url.path.endswith("/points/delete"):
+            body = json.loads(request.content)
+            assert body["filter"]["must"][0]["key"] == "file_name"
+            assert body["filter"]["must_not"][0]["key"] == "document_id"
+            return httpx.Response(200, json={"result": {"status": "completed"}})
+
         if request.method == "PUT" and request.url.path.startswith("/collections/"):
             body = json.loads(request.content)
             assert body["vectors"] == {"size": 3, "distance": "Cosine"}
@@ -65,7 +71,7 @@ def test_ingests_markdown_into_a_new_qdrant_collection() -> None:
     assert result.file_name == "security.md"
     assert result.chunk_count == 1
     assert result.vector_size == 3
-    assert len(requests) == 4
+    assert len(requests) == 5
 
 
 def test_retrieves_ranked_passages_from_qdrant() -> None:
