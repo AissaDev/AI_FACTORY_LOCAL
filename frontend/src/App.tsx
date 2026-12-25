@@ -1,10 +1,10 @@
-import { FormEvent, useEffect, useState } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import {
   Activity, Bot, Boxes, BrainCircuit, ChartLine, CircleHelp,
   Cpu, Database, FolderKanban, Gauge, HardDrive, LayoutDashboard,
   Network, Plus, Rocket, Settings2, ShieldCheck, Sparkles, Workflow, X,
 } from "lucide-react";
-import { createProject, listProjects, Project } from "./api/projects";
+import { createProject, listProjects, type Project } from "./api/projects";
 
 const navigation = [
   { label: "Overview", icon: LayoutDashboard, active: true },
