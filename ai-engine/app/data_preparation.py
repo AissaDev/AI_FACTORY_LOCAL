@@ -16,7 +16,7 @@ _EMAIL_RE = re.compile(
     re.IGNORECASE,
 )
 _IBAN_RE = re.compile(
-    r"(?<![A-Z0-9])[A-Z]{2}\d{2}(?:[\s-]?[A-Z0-9]){11,30}(?![A-Z0-9])",
+    r"(?<![A-Z0-9])[A-Z]{2}\d{2}(?:[ -]?[A-Z0-9]{4}){2,7}(?:[ -]?[A-Z0-9]{1,3})?(?![A-Z0-9])",
     re.IGNORECASE,
 )
 _FRENCH_PHONE_RE = re.compile(
@@ -37,6 +37,27 @@ _VALUE_PATTERNS = (
     ("IBAN", _IBAN_RE),
     ("PHONE", _FRENCH_PHONE_RE),
 )
+
+
+def _is_valid_iban(candidate: str) -> bool:
+    compact = re.sub(r"[ -]", "", candidate).upper()
+    if not 15 <= len(compact) <= 34:
+        return False
+    if not compact[:2].isalpha() or not compact[2:4].isdigit():
+        return False
+
+    rearranged = compact[4:] + compact[:4]
+    remainder = 0
+    for character in rearranged:
+        if character.isdigit():
+            digits = character
+        elif "A" <= character <= "Z":
+            digits = str(ord(character) - ord("A") + 10)
+        else:
+            return False
+        for digit in digits:
+            remainder = (remainder * 10 + int(digit)) % 97
+    return remainder == 1
 
 
 class InvalidDatasetError(ValueError):
@@ -183,6 +204,8 @@ def prepare_csv_content(content: bytes, filename: str) -> DataPreparationRespons
                         current_category: str = pattern_category,
                     ) -> str:
                         matched_value = match.group(0)
+                        if current_category == "IBAN" and not _is_valid_iban(matched_value):
+                            return matched_value
                         detected.add(current_category)
                         return replacement_token(current_category, matched_value)
 
