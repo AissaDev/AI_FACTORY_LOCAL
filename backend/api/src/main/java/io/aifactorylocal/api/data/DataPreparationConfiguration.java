@@ -14,9 +14,22 @@ public class DataPreparationConfiguration {
 
     @Bean("aiEngineRestClient")
     RestClient aiEngineRestClient(RestClient.Builder builder, AiEngineProperties properties) {
+        return createClient(builder, properties, Duration.ofMinutes(3));
+    }
+
+    @Bean("aiEngineEvaluationRestClient")
+    RestClient aiEngineEvaluationRestClient(RestClient.Builder builder, AiEngineProperties properties) {
+        return createClient(builder, properties, Duration.ofMinutes(11));
+    }
+
+    private RestClient createClient(
+            RestClient.Builder builder,
+            AiEngineProperties properties,
+            Duration readTimeout
+    ) {
         SimpleClientHttpRequestFactory requestFactory = new SimpleClientHttpRequestFactory();
         requestFactory.setConnectTimeout(Duration.ofSeconds(3));
-        requestFactory.setReadTimeout(Duration.ofMinutes(3));
+        requestFactory.setReadTimeout(readTimeout);
 
         return builder
                 .baseUrl(properties.baseUrl())

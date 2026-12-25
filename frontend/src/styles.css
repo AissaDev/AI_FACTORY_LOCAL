@@ -124,3 +124,56 @@
   .knowledge-upload-actions,.knowledge-question-footer,.knowledge-citation>div{align-items:flex-start;flex-direction:column}
   .knowledge-empty{align-items:flex-start;flex-direction:column}
 }
+
+/* Evaluation Lab */
+.evaluation-studio-panel{grid-column:1/-1}
+.evaluation-intro{font-size:10px;line-height:1.55;color:#8fa6c3;margin:10px 0 16px}
+.evaluation-model-row{display:flex;align-items:center;gap:12px;padding:11px 13px;background:#0b1a2e;border:1px solid #264464;border-radius:9px;margin-bottom:14px}
+.evaluation-model-row label{font-size:10px;font-weight:700;color:#cfe0f5;white-space:nowrap}
+.evaluation-model-row select{min-width:180px;max-width:320px;border:1px solid #315578;border-radius:7px;background:#10243d;color:#e3efff;padding:8px 10px;font-size:10px}
+.evaluation-model-row>span{font-size:9px;color:#7f9bbb;margin-left:auto}
+.evaluation-form{display:grid;gap:10px}
+.evaluation-cases-heading,.evaluation-case-editor-heading,.evaluation-result-case-heading{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.evaluation-cases-heading strong{font-size:11px;color:#dce9fa}
+.evaluation-cases-heading span{font-size:9px;color:#89a3c4}
+.evaluation-case-list{display:grid;gap:9px}
+.evaluation-case-editor{border:1px solid #243f5d;background:#0b1b2f;border-radius:9px;padding:12px;display:grid;gap:10px}
+.evaluation-case-editor-heading strong{font-size:10px;color:#c9dcf4}
+.evaluation-remove-case{border:0;background:transparent;color:#8098b7;font-size:9px;padding:4px 6px}
+.evaluation-remove-case:hover{color:#ffb6a8}
+.evaluation-remove-case:disabled{opacity:.35;cursor:not-allowed}
+.evaluation-case-editor label{display:grid;gap:5px}
+.evaluation-case-editor label span{font-size:9px;color:#8fa8c8}
+.evaluation-case-editor textarea{width:100%;min-width:0;border:1px solid #2a496c;border-radius:7px;background:#071729;color:#dce9fb;padding:8px 9px;font:10px "DM Sans",sans-serif;line-height:1.5;resize:vertical;outline:none}
+.evaluation-case-editor textarea:focus{border-color:#5c9ad0;box-shadow:0 0 0 2px #1c4c7555}
+.evaluation-actions{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.evaluation-results{margin-top:20px}
+.evaluation-results-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+.evaluation-results-heading h4{font:600 13px "Space Grotesk",sans-serif;color:#e4efff;margin:0 0 3px}
+.evaluation-results-heading small{font-size:9px;color:#8298b6}
+.evaluation-summary-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:12px}
+.evaluation-summary-grid>div{display:grid;gap:5px;padding:12px;border:1px solid #224365;background:#102744;border-radius:9px}
+.evaluation-summary-grid span{font-size:9px;color:#8ba5c4}
+.evaluation-summary-grid strong{font:600 18px "Space Grotesk",sans-serif;color:#eff6ff;overflow-wrap:anywhere}
+.evaluation-result-list{display:grid;gap:9px}
+.evaluation-result-case{border:1px solid #274565;background:#0b1b2f;border-radius:9px;padding:12px}
+.evaluation-result-case-heading strong{font-size:10px;color:#d7e8fb}
+.evaluation-pass,.evaluation-review{font-size:8px;font-weight:700;border-radius:20px;padding:5px 8px}
+.evaluation-pass{color:#9ce2b9;border:1px solid #326c4b;background:#163b2b}
+.evaluation-review{color:#ffd39b;border:1px solid #79592f;background:#49351e}
+.evaluation-prompt{font-size:10px;line-height:1.5;color:#b9cde6;margin:9px 0}
+.evaluation-answer-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.evaluation-answer-grid>div{border:1px solid #213b59;background:#0e2239;border-radius:7px;padding:9px;min-width:0}
+.evaluation-answer-grid span{font-size:8px;color:#89a4c4;text-transform:uppercase;letter-spacing:.5px}
+.evaluation-answer-grid p{font-size:10px;line-height:1.55;color:#d4e4f7;white-space:pre-wrap;overflow-wrap:anywhere;margin:5px 0 0}
+.evaluation-case-metrics{display:flex;flex-wrap:wrap;gap:14px;margin-top:9px}
+.evaluation-case-metrics span{font-size:8px;color:#7f9bbb}
+.evaluation-case-metrics strong{color:#b6cce6;font-size:9px;margin-left:4px}
+.evaluation-studio-panel .disclaimer{display:block;margin-top:12px}
+@media(max-width:700px){
+  .evaluation-model-row{align-items:flex-start;flex-direction:column}
+  .evaluation-model-row>span{margin-left:0}
+  .evaluation-summary-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .evaluation-answer-grid{grid-template-columns:1fr}
+  .evaluation-results-heading{align-items:flex-start;flex-direction:column}
+}
