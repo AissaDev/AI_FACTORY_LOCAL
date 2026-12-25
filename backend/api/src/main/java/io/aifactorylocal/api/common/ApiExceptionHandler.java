@@ -36,13 +36,6 @@ public class ApiExceptionHandler {
         return problem;
     }
 
-    @ExceptionHandler(IllegalArgumentException.class)
-    ProblemDetail handleIllegalArgument(IllegalArgumentException exception) {
-        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, exception.getMessage());
-        problem.setTitle("Resource not found");
-        return problem;
-    }
-
     @ExceptionHandler(ModelRuntimeUnavailableException.class)
     ProblemDetail handleRuntimeUnavailable(ModelRuntimeUnavailableException exception) {
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.SERVICE_UNAVAILABLE, exception.getMessage());
