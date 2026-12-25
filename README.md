@@ -1,0 +1,266 @@
+# AI_FACTORY_LOCAL
+
+<p align="center">
+  <img src="docs/assets/ai-factory-local-banner.svg" alt="AI_FACTORY_LOCAL — Your Local AI Model Factory" width="100%" />
+</p>
+
+<p align="center">
+  <strong>Your local AI model factory.</strong><br/>
+  Create, train, improve, evaluate and deploy specialized AI solutions — using your own models, datasets and knowledge.
+</p>
+
+<p align="center">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-AGPL--3.0-blue.svg" alt="AGPL-3.0 License"></a>
+  <img src="https://img.shields.io/badge/Local--First-Designed-success" alt="Local first">
+  <img src="https://img.shields.io/badge/Status-Early%20Development-orange" alt="Early development">
+  <img src="https://img.shields.io/badge/Architecture-Modular-informational" alt="Modular architecture">
+</p>
+
+<p align="center">
+  <a href="#vision">Vision</a> ·
+  <a href="#what-can-you-build">Capabilities</a> ·
+  <a href="#architecture">Architecture</a> ·
+  <a href="#roadmap">Roadmap</a> ·
+  <a href="#license">License</a>
+</p>
+
+---
+
+## Vision
+
+**AI_FACTORY_LOCAL is an open-source platform designed to industrialize the creation, customization and operation of AI models in local, private and on-premise environments.**
+
+The goal is to make advanced AI workflows accessible through a modern, intelligent interface — so that an individual, developer, consultant or company can start with an existing model, private data, or both, and turn them into a specialized AI solution.
+
+Instead of forcing users to assemble disconnected tools, AI_FACTORY_LOCAL aims to bring the AI production lifecycle into one workspace:
+
+**Connect → Prepare → Build → Train → Evaluate → Improve → Deploy.**
+
+The platform is designed for organizations that need control over their data, infrastructure, model lifecycle and external AI connections. Local execution is the default direction; remote providers can be connected deliberately when a use case and data policy permit it.
+
+> **Project status:** early development. This repository is being initialized. The capabilities below describe the target product and roadmap; they must not be interpreted as already implemented.
+
+## What can you build?
+
+AI_FACTORY_LOCAL is intended to support several starting points and production paths.
+
+### 1. Improve an existing model
+
+Connect a compatible local model or inference runtime, then choose how to improve the solution:
+
+- **RAG:** connect private documents and knowledge sources so the model can retrieve relevant, updateable information without changing its weights.
+- **Fine-tuning:** adapt a compatible pretrained model with curated examples using methods such as LoRA or QLoRA.
+- **Prompt and tool orchestration:** improve task behavior through structured prompts, tools and controlled workflows.
+- **Evaluation-driven iteration:** compare the original and improved solution against the same task-specific test set.
+
+### 2. Create a specialized model from data
+
+Start with a dataset and a clearly defined task. The platform aims to help users profile and prepare data, select a suitable model family, configure an experiment, train, evaluate and version the result.
+
+Supported task families will be introduced incrementally, for example:
+
+- classification and regression on structured data;
+- forecasting and other time-dependent tasks;
+- text classification and information extraction;
+- fine-tuning compatible language models on curated instruction data.
+
+**Not every dataset should train an LLM.** The platform should recommend a method based on the task, data shape, quality, available compute and evaluation criteria.
+
+### 3. Build a complete AI solution
+
+Combine an existing LLM, one or more RAG knowledge bases, specialized models, tools and AI agents into a solution tailored to a business or personal workflow.
+
+## Product studios
+
+| Studio | Purpose |
+|---|---|
+| **Dashboard** | Monitor projects, jobs, training progress, hardware resources and system health. |
+| **Model Hub** | Register, inspect, connect and version local models and approved inference providers. |
+| **Data Studio** | Import, profile, clean, validate, transform and version datasets. |
+| **Knowledge Studio** | Manage documents, connectors, embeddings, vector indexes and RAG pipelines. |
+| **Training Studio** | Configure, launch, monitor and reproduce ML and LLM training experiments. |
+| **Agent Studio** | Configure AI assistants for planning, data preparation, synthetic data generation and evaluation. |
+| **AI Chat / Copilot** | Guide workflows through natural language from within the relevant workspace. |
+| **Evaluation Lab** | Run benchmarks, compare versions, inspect quality and collect human feedback. |
+| **Deploy & Export** | Package, version, export and deploy approved models and AI applications. |
+| **Security & Governance** | Manage users, permissions, secrets, audit trails and data-flow policies. |
+
+## AI-assisted workflows: an AI that helps improve another AI
+
+A key ambition is to let users work with both manual controls and AI-guided workflows.
+
+A user should be able to describe an objective in natural language, for example:
+
+> "Use these approved support documents to build a local assistant. Detect personal information, prepare a knowledge base, connect my local model and create an evaluation set for the most common support questions."
+
+The platform's assistant should then:
+
+1. clarify the objective and inspect the available resources;
+2. recommend a strategy and explain its trade-offs;
+3. propose a concrete execution plan and configuration;
+4. prepare data and evaluation assets;
+5. request authorization before sensitive, destructive, expensive or externally connected operations;
+6. orchestrate the approved jobs and report progress;
+7. compare results and recommend the next improvement.
+
+Potential agent roles include a **Planner**, **Dataset Analyst**, **Data Preparation Agent**, **Knowledge Curator**, **Training Assistant**, **Evaluation Agent** and **Optimization Advisor**. Agents may use local teacher models or explicitly configured remote AI providers, subject to the workspace's data policies.
+
+An AI agent does not magically train another model by conversation alone: it coordinates concrete data, training, retrieval and evaluation pipelines. Human review and reproducible experiments remain essential.
+
+## Local-first, privacy and data sovereignty
+
+Privacy is an architectural requirement, not just a dashboard badge.
+
+- Local and on-premise operation are first-class deployment targets.
+- No remote AI provider should receive private data unless the user or administrator explicitly configures and authorizes that data flow.
+- Provider connections, credentials and permissions must be managed separately from project data.
+- Dataset preparation should support validation, minimization and PII detection or masking where appropriate.
+- Jobs, model artifacts, datasets and important actions should be traceable.
+- Access control, retention, deletion and audit capabilities must be designed for multi-user and enterprise deployments.
+
+Anonymization reduces risk but cannot guarantee that re-identification is impossible. Organizations remain responsible for assessing their legal basis, security controls and applicable privacy obligations.
+
+## Architecture
+
+The target design separates the application control plane from the AI execution engine.
+
+```text
+┌───────────────────────────────────────────────────────────────┐
+│                  FRONTEND — React + TypeScript                │
+│ Dashboard · Models · Data · Knowledge · Training · Agents     │
+└───────────────────────────────┬───────────────────────────────┘
+                                │ REST · SSE · WebSocket
+┌───────────────────────────────▼───────────────────────────────┐
+│              BACKEND — Spring Boot Control Plane              │
+│ Workspaces · Projects · Registry · Jobs · Permissions · Audit │
+└───────────────────────────────┬───────────────────────────────┘
+                                │ Internal API · Events · Queue
+┌───────────────────────────────▼───────────────────────────────┐
+│                    PYTHON — AI ENGINE                         │
+│ Data pipelines · RAG · Fine-tuning · ML · Evaluation           │
+└───────────────────────────────┬───────────────────────────────┘
+                                │
+┌───────────────────────────────▼───────────────────────────────┐
+│ PostgreSQL · Qdrant · Artifact Storage · RabbitMQ              │
+│ Local inference runtimes · ML frameworks · CPU / GPU            │
+└───────────────────────────────────────────────────────────────┘
+```
+
+### Initial technology direction
+
+| Area | Planned technologies |
+|---|---|
+| Frontend | React, TypeScript, Vite |
+| Backend / control plane | Java 21+, Spring Boot, Maven multi-module |
+| AI engine | Python, FastAPI, PyTorch |
+| LLM adaptation | Hugging Face Transformers, PEFT, TRL, LoRA / QLoRA |
+| RAG | Qdrant, embedding and retrieval adapters, LlamaIndex or equivalent |
+| Metadata | PostgreSQL, Flyway |
+| Artifact storage | Local filesystem initially; S3-compatible storage when needed |
+| Asynchronous jobs | RabbitMQ |
+| Local inference | Ollama, llama.cpp and/or vLLM integrations |
+| Packaging | Docker, Docker Compose |
+
+These are initial technology directions. Each dependency and integration will be validated for compatibility, security, resource requirements and license terms before adoption.
+
+### Architectural principles
+
+- **Modular first:** clear domain boundaries and contracts; avoid premature microservice sprawl.
+- **Local-first:** core workflows should not depend on a mandatory cloud service.
+- **Provider-neutral:** avoid hard-coding the platform to one model vendor or runtime.
+- **Reproducible:** record dataset versions, model revisions, configurations, seeds where applicable, metrics and artifacts.
+- **Observable:** jobs expose meaningful states, logs, metrics, cancellation and failure information.
+- **Human-governed:** permissions and approval gates protect sensitive operations.
+- **Extensible:** add model families, data connectors and training strategies through explicit interfaces.
+
+## Roadmap
+
+### Foundation
+- [ ] Repository conventions and architecture decision records
+- [ ] React + TypeScript application shell and design system
+- [ ] Spring Boot modular backend skeleton
+- [ ] Python AI Engine skeleton and service contract
+- [ ] Docker Compose development environment
+- [ ] PostgreSQL migrations and health checks
+
+### First working vertical slice
+- [ ] Create workspaces and projects
+- [ ] Register and connect a local inference runtime
+- [ ] Import and inspect documents or a dataset
+- [ ] Create a local RAG knowledge base
+- [ ] Chat with a model using retrieved context
+- [ ] Run a small reproducible evaluation
+- [ ] Monitor job status, logs and stored artifacts
+
+### Model Factory
+- [ ] Dataset profiling, validation and preparation
+- [ ] Classical ML training workflows
+- [ ] Supported LLM fine-tuning workflows
+- [ ] Experiment comparison and model versioning
+- [ ] Resource-aware execution and checkpoint management
+- [ ] Export and local deployment
+
+### Agent-assisted intelligence
+- [ ] Natural-language project assistant
+- [ ] Planning and dataset-analysis agents
+- [ ] Data preparation and knowledge-curation agents
+- [ ] Evaluation and optimization agents
+- [ ] Human approval, permissions and audit for agent actions
+
+### Enterprise readiness
+- [ ] Multi-user workspaces and role-based access control
+- [ ] Secure provider and database connectors
+- [ ] Governance, audit and retention controls
+- [ ] On-premise installation and operational documentation
+- [ ] Monitoring, backup and recovery guidance
+
+## Repository layout
+
+The repository will grow incrementally toward this structure:
+
+```text
+AI_FACTORY_LOCAL/
+├── frontend/          # React + TypeScript application
+├── backend/           # Spring Boot modular control plane
+├── ai-engine/         # Python AI / ML execution engine
+├── infrastructure/    # Docker, databases and local services
+├── docs/              # Architecture, decisions and guides
+├── .editorconfig
+├── .gitignore
+├── CONTRIBUTING.md
+├── LICENSE
+└── README.md
+```
+
+Only directories and modules that have a working implementation will be added; this target layout is not a claim that the full platform already exists.
+
+## Getting involved
+
+The project welcomes thoughtful discussions, bug reports, documentation improvements and code contributions.
+
+Before contributing:
+
+- Open an issue to discuss substantial changes.
+- Never commit credentials, private datasets, personal information or model files without explicit authorization.
+- Use synthetic or explicitly licensed sample data in tests and examples.
+- Document external services and any data leaving the local environment.
+- Add tests and update documentation for behavior changes.
+- Check the license terms of models, datasets and third-party dependencies independently.
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for contribution guidelines.
+
+## License
+
+AI_FACTORY_LOCAL is licensed under the **GNU Affero General Public License v3.0 only (AGPL-3.0-only)**. See the [LICENSE](LICENSE) file.
+
+AGPL-3.0 is a strong copyleft open-source license. It permits use, modification, distribution and commercial use subject to its conditions. When you convey covered modified versions, the license requires compliance with its source-code and notice obligations. Section 13 also addresses users interacting with a modified version remotely over a network.
+
+**Open source does not mean public domain.** Copyright in original source code and creative assets remains with their respective rightsholders, subject to the license grants. The AGPL license does not grant permission to use project trademarks, logos or branding. No trademark license is granted by this repository.
+
+The general idea of a local AI factory is not owned through copyright. The project name, logo, original code and documentation are separate matters; trademark, patent and contributor-rights strategies require their own review. This README is informational and is not legal advice.
+
+## Project identity
+
+**AI_FACTORY_LOCAL** — Your local AI model factory.
+
+Build specialized AI. Keep control of your data.
