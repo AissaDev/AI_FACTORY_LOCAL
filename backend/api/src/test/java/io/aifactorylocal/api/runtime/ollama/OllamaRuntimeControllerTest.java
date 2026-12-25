@@ -40,6 +40,15 @@ class OllamaRuntimeControllerTest {
     }
 
     @Test
+    void reportsUnavailableRuntimeAsServiceUnavailable() throws Exception {
+        given(runtimeService.getStatus()).willThrow(new ModelRuntimeUnavailableException());
+
+        mockMvc.perform(get("/api/v1/model-runtimes/ollama/status"))
+                .andExpect(status().isServiceUnavailable())
+                .andExpect(jsonPath("$.title").value("Model runtime unavailable"));
+    }
+
+    @Test
     void returnsAvailableModels() throws Exception {
         given(runtimeService.listModels()).willReturn(List.of(
                 new OllamaModel("qwen2.5:7b", "qwen2.5:7b",
