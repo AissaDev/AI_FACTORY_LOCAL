@@ -246,9 +246,12 @@ function App() {
   };
 
   const updateEvaluationCase = (index: number, field: keyof EvaluationCaseInput, value: string) => {
-    setEvaluationCases((current) => current.map((item, itemIndex) =>
-      itemIndex === index ? { ...item, [field]: value } : item,
-    ));
+    setEvaluationCases((current) => current.map((item, itemIndex) => {
+      if (itemIndex !== index) return item;
+      return field === "prompt"
+        ? { ...item, prompt: value }
+        : { ...item, referenceAnswer: value };
+    }));
     setEvaluationResult(null);
     setEvaluationError("");
   };
