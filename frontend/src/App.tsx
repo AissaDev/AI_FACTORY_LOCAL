@@ -1,5 +1,5 @@
 import {
-  Activity, Bot, Boxes, BrainCircuit, ChartNoAxesCombined, CircleHelp,
+  Activity, Bot, Boxes, BrainCircuit, ChartLine, CircleHelp,
   Cpu, Database, FolderKanban, Gauge, HardDrive, LayoutDashboard,
   Network, Plus, Rocket, Settings2, ShieldCheck, Sparkles, Workflow,
 } from "lucide-react";
