@@ -2,7 +2,6 @@ package io.aifactorylocal.api.runtime.ollama;
 
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClientException;
-import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.web.client.RestClient;
 
 import java.time.Instant;
