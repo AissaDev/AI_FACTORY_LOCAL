@@ -1,8 +1,10 @@
+import { FormEvent, useEffect, useState } from "react";
 import {
   Activity, Bot, Boxes, BrainCircuit, ChartLine, CircleHelp,
   Cpu, Database, FolderKanban, Gauge, HardDrive, LayoutDashboard,
-  Network, Plus, Rocket, Settings2, ShieldCheck, Sparkles, Workflow,
+  Network, Plus, Rocket, Settings2, ShieldCheck, Sparkles, Workflow, X,
 } from "lucide-react";
+import { createProject, listProjects, Project } from "./api/projects";
 
 const navigation = [
   { label: "Overview", icon: LayoutDashboard, active: true },
@@ -17,13 +19,57 @@ const navigation = [
 ];
 
 const metrics = [
-  { label: "Active projects", value: "04", detail: "Across your workspace", icon: FolderKanban, tone: "blue" },
-  { label: "Connected models", value: "02", detail: "Local runtimes", icon: BrainCircuit, tone: "violet" },
-  { label: "Datasets", value: "08", detail: "Ready to use", icon: Database, tone: "teal" },
-  { label: "GPU utilization", value: "—", detail: "Connect a node to monitor", icon: Cpu, tone: "amber" },
+  { label: "Active projects", detail: "Across your workspace", icon: FolderKanban, tone: "blue" },
+  { label: "Connected models", detail: "Local runtimes", icon: BrainCircuit, tone: "violet" },
+  { label: "Datasets", detail: "Ready to use", icon: Database, tone: "teal" },
+  { label: "GPU utilization", detail: "Connect a node to monitor", icon: Cpu, tone: "amber" },
 ];
 
 function App() {
+  const [projects, setProjects] = useState<Project[]>([]);
+  const [isLoadingProjects, setIsLoadingProjects] = useState(true);
+  const [projectsError, setProjectsError] = useState("");
+  const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
+  const [projectName, setProjectName] = useState("");
+  const [projectDescription, setProjectDescription] = useState("");
+  const [formError, setFormError] = useState("");
+  const [isSaving, setIsSaving] = useState(false);
+
+  useEffect(() => {
+    listProjects()
+      .then(setProjects)
+      .catch((error: unknown) => setProjectsError(
+        error instanceof Error ? error.message : "Unable to load projects.",
+      ))
+      .finally(() => setIsLoadingProjects(false));
+  }, []);
+
+  const openCreateDialog = () => {
+    setProjectName("");
+    setProjectDescription("");
+    setFormError("");
+    setIsCreateDialogOpen(true);
+  };
+
+  const handleCreateProject = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setFormError("");
+    setIsSaving(true);
+    try {
+      const created = await createProject({
+        name: projectName.trim(),
+        description: projectDescription.trim() || undefined,
+      });
+      setProjects((current) => [created, ...current]);
+      setProjectsError("");
+      setIsCreateDialogOpen(false);
+    } catch (error) {
+      setFormError(error instanceof Error ? error.message : "Project creation failed.");
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
   return (
     <div className="app-shell">
       <aside className="sidebar">
@@ -58,14 +104,14 @@ function App() {
 
         <section className="welcome-row">
           <div><h2>Build your own AI.</h2><p>Connect models, prepare knowledge and create specialized AI solutions.</p></div>
-          <button className="primary-button"><Plus size={17} /> New project</button>
+          <button className="primary-button" onClick={openCreateDialog}><Plus size={17} /> New project</button>
         </section>
 
         <section className="metrics-grid" aria-label="Workspace metrics">
-          {metrics.map(({ label, value, detail, icon: Icon, tone }) => (
+          {metrics.map(({ label, detail, icon: Icon, tone }, index) => (
             <article className="metric-card" key={label}>
               <div className={`metric-icon ${tone}`}><Icon size={20} /></div>
-              <div className="metric-copy"><span>{label}</span><strong>{value}</strong><small>{detail}</small></div>
+              <div className="metric-copy"><span>{label}</span><strong>{index === 0 ? String(projects.length).padStart(2, "0") : "—"}</strong><small>{index === 0 ? "Created in this workspace" : detail}</small></div>
             </article>
           ))}
         </section>
@@ -85,16 +131,31 @@ function App() {
           </section>
 
           <section className="panel assistant-panel">
-            <div className="panel-heading"><div className="assistant-title"><span className="assistant-icon"><Bot size={19} /></span><div><h3>AI Factory Copilot</h3><small>Your project assistant</small></div></div><span className="online-dot">● Local UI</span></div>
+            <div className="panel-heading"><div className="assistant-title"><span className="assistant-icon"><Bot size={19} /></span><div><h3>AI Factory Copilot</h3><small>Your project assistant</small></div></div><span className="online-dot">● UI preview</span></div>
             <div className="assistant-message">Welcome! I can help you plan a local AI project, select an approach and understand the next steps.</div>
             <div className="suggestions"><button>Prepare my dataset</button><button>Connect a local model</button><button>Explain RAG vs fine-tuning</button></div>
             <div className="chat-input"><span>Describe what you want to build…</span><button aria-label="Send prompt"><Activity size={17} /></button></div>
-            <small className="disclaimer">Assistant interface preview — AI orchestration will be connected in a later milestone.</small>
+            <small className="disclaimer">Copilot preview — AI orchestration will be connected in a later milestone.</small>
           </section>
 
           <section className="panel projects-panel">
-            <div className="panel-heading"><div><span className="eyebrow">WORKSPACE</span><h3>Recent projects</h3></div><button className="text-button">View all <span>→</span></button></div>
-            <div className="empty-state"><div className="empty-icon"><Boxes size={25} /></div><strong>Your projects will appear here</strong><p>Create a workspace project to organize its models, datasets, knowledge and experiments.</p><button className="secondary-button"><Plus size={16} /> Create first project</button></div>
+            <div className="panel-heading"><div><span className="eyebrow">WORKSPACE</span><h3>Recent projects</h3></div><span className="soft-badge">{projects.length} projects</span></div>
+            {projectsError && <p className="inline-error" role="alert">{projectsError} Check that the backend API and PostgreSQL are running.</p>}
+            {isLoadingProjects ? (
+              <div className="empty-state"><strong>Loading projects…</strong></div>
+            ) : projects.length > 0 ? (
+              <div className="project-list">
+                {projects.map((project) => (
+                  <article className="project-item" key={project.id}>
+                    <div className="project-symbol"><BrainCircuit size={19} /></div>
+                    <div className="project-details"><strong>{project.name}</strong><span>{project.description || "No description provided"}</span><small>Created {new Date(project.createdAt).toLocaleDateString()}</small></div>
+                    <span className="project-status">{project.status.toLowerCase()}</span>
+                  </article>
+                ))}
+              </div>
+            ) : (
+              <div className="empty-state"><div className="empty-icon"><Boxes size={25} /></div><strong>Your projects will appear here</strong><p>Create a workspace project to organize its models, datasets, knowledge and experiments.</p><button className="secondary-button" onClick={openCreateDialog}><Plus size={16} /> Create first project</button></div>
+            )}
           </section>
 
           <section className="panel resources-panel">
@@ -105,6 +166,25 @@ function App() {
         </div>
         <footer className="footer"><span><ShieldCheck size={15} /> Local-first · Your data stays under your control</span><span>AI_FACTORY_LOCAL <i>•</i> Early development</span></footer>
       </main>
+
+      {isCreateDialogOpen && (
+        <div className="dialog-backdrop" role="presentation" onMouseDown={(event) => {
+          if (event.target === event.currentTarget && !isSaving) setIsCreateDialogOpen(false);
+        }}>
+          <section className="create-dialog" role="dialog" aria-modal="true" aria-labelledby="create-project-title">
+            <div className="dialog-heading"><div><span className="eyebrow">WORKSPACE</span><h2 id="create-project-title">Create a project</h2></div><button className="icon-button" onClick={() => setIsCreateDialogOpen(false)} disabled={isSaving} aria-label="Close dialog"><X size={20} /></button></div>
+            <p className="dialog-description">A project groups the models, datasets, knowledge bases and experiments for one AI objective.</p>
+            <form onSubmit={handleCreateProject}>
+              <label htmlFor="project-name">Project name <span>*</span></label>
+              <input id="project-name" value={projectName} onChange={(event) => setProjectName(event.target.value)} maxLength={120} required autoFocus placeholder="e.g. Customer support assistant" />
+              <label htmlFor="project-description">Description <small>Optional</small></label>
+              <textarea id="project-description" value={projectDescription} onChange={(event) => setProjectDescription(event.target.value)} maxLength={1000} rows={3} placeholder="What do you want this AI project to accomplish?" />
+              {formError && <p className="inline-error" role="alert">{formError}</p>}
+              <div className="dialog-actions"><button type="button" className="secondary-button" onClick={() => setIsCreateDialogOpen(false)} disabled={isSaving}>Cancel</button><button type="submit" className="primary-button" disabled={isSaving || !projectName.trim()}>{isSaving ? "Creating…" : <><Plus size={16} /> Create project</>}</button></div>
+            </form>
+          </section>
+        </div>
+      )}
     </div>
   );
 }
