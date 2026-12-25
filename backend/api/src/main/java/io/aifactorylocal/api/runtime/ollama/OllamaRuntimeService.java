@@ -1,6 +1,7 @@
 package io.aifactorylocal.api.runtime.ollama;
 
 import org.springframework.stereotype.Service;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestClient;
 
@@ -12,7 +13,7 @@ public class OllamaRuntimeService {
 
     private final RestClient ollamaRestClient;
 
-    public OllamaRuntimeService(RestClient ollamaRestClient) {
+    public OllamaRuntimeService(@Qualifier("ollamaRestClient") RestClient ollamaRestClient) {
         this.ollamaRestClient = ollamaRestClient;
     }
 

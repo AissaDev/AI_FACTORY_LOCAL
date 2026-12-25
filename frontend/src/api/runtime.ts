@@ -37,3 +37,37 @@ export async function listOllamaModels(): Promise<OllamaModel[]> {
   await ensureSuccess(response);
   return (await response.json()) as OllamaModel[];
 }
+
+
+export type OllamaChatRole = "system" | "user" | "assistant";
+
+export interface OllamaChatMessage {
+  role: OllamaChatRole;
+  content: string;
+}
+
+export interface OllamaChatRequest {
+  model: string;
+  messages: OllamaChatMessage[];
+  temperature?: number;
+  numPredict?: number;
+}
+
+export interface OllamaChatResponse {
+  model: string;
+  content: string;
+  done: boolean;
+  durationMs: number | null;
+  promptTokenCount: number | null;
+  generatedTokenCount: number | null;
+}
+
+export async function chatWithOllama(payload: OllamaChatRequest): Promise<OllamaChatResponse> {
+  const response = await fetch(`${API_BASE_URL}/model-runtimes/ollama/chat`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  await ensureSuccess(response);
+  return (await response.json()) as OllamaChatResponse;
+}
