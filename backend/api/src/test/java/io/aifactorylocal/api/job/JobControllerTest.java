@@ -19,6 +19,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -44,6 +45,16 @@ class JobControllerTest {
         mockMvc.perform(get("/api/v1/jobs").param("projectId", project.getId().toString()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].id", is(jobId)));
+    }
+
+    @Test
+    void rejectsCreationForAnUnknownProject() throws Exception {
+        mockMvc.perform(post("/api/v1/jobs")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "projectId", UUID.randomUUID(), "type", "TRAINING", "name", "Unknown project job"))))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.title", is("Project not found")));
     }
 
     @Test
