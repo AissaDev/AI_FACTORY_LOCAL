@@ -1,5 +1,7 @@
 package io.aifactorylocal.api.common;
 
+import io.aifactorylocal.api.job.InvalidJobStateException;
+import io.aifactorylocal.api.job.JobNotFoundException;
 import io.aifactorylocal.api.project.ProjectNotFoundException;
 import io.aifactorylocal.api.runtime.ollama.ModelRuntimeUnavailableException;
 import org.springframework.http.HttpStatus;
@@ -17,6 +19,27 @@ public class ApiExceptionHandler {
     ProblemDetail handleProjectNotFound(ProjectNotFoundException exception) {
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, exception.getMessage());
         problem.setTitle("Project not found");
+        return problem;
+    }
+
+    @ExceptionHandler(JobNotFoundException.class)
+    ProblemDetail handleJobNotFound(JobNotFoundException exception) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, exception.getMessage());
+        problem.setTitle("Job not found");
+        return problem;
+    }
+
+    @ExceptionHandler(InvalidJobStateException.class)
+    ProblemDetail handleInvalidJobState(InvalidJobStateException exception) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, exception.getMessage());
+        problem.setTitle("Invalid job state");
+        return problem;
+    }
+
+    @ExceptionHandler(IllegalArgumentException.class)
+    ProblemDetail handleIllegalArgument(IllegalArgumentException exception) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, exception.getMessage());
+        problem.setTitle("Resource not found");
         return problem;
     }
 
