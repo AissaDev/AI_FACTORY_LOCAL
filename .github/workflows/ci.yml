@@ -8,7 +8,7 @@ permissions:
   contents: read
 jobs:
   backend:
-    name: Backend / Maven
+    name: Java 21 build and tests
     runs-on: ubuntu-latest
     services:
       postgres:
@@ -28,6 +28,8 @@ jobs:
       DATABASE_URL: jdbc:postgresql://localhost:5432/ai_factory_local
       DATABASE_USERNAME: aifactory
       DATABASE_PASSWORD: ci-test-password
+      POSTGRES_PASSWORD: ci-compose-test-password
+      RABBITMQ_PASSWORD: ci-compose-test-password
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
