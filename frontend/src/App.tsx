@@ -12,7 +12,7 @@ const navigation = [
   { label: "Knowledge (RAG)", icon: Network },
   { label: "Training studio", icon: Workflow },
   { label: "AI agents", icon: Bot },
-  { label: "Evaluation", icon: ChartNoAxesCombined },
+  { label: "Evaluation", icon: ChartLine },
   { label: "Deployments", icon: Rocket },
 ];
 
