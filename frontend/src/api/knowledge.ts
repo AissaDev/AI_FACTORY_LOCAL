@@ -44,9 +44,9 @@ export interface KnowledgeChatResponse {
 async function readError(response: Response): Promise<string> {
   try {
     const body = (await response.json()) as { detail?: string; title?: string };
-    return body.detail ?? body.title ?? \`Request failed (\${response.status})\`;
+    return body.detail ?? body.title ?? `Request failed (${response.status})`;
   } catch {
-    return \`Request failed (\${response.status})\`;
+    return `Request failed (${response.status})`;
   }
 }
 
@@ -59,7 +59,7 @@ export async function uploadKnowledgeDocument(
   formData.append("file", file, file.name);
 
   const response = await fetch(
-    \`\${API_BASE_URL}/knowledge-bases/\${encodeURIComponent(knowledgeBaseId)}/documents?embeddingModel=\${encodeURIComponent(embeddingModel)}\`,
+    `${API_BASE_URL}/knowledge-bases/${encodeURIComponent(knowledgeBaseId)}/documents?embeddingModel=${encodeURIComponent(embeddingModel)}`,
     { method: "POST", body: formData },
   );
 
@@ -76,7 +76,7 @@ export async function searchKnowledgeBase(payload: {
   topK?: number;
 }): Promise<KnowledgeSearchResponse> {
   const response = await fetch(
-    \`\${API_BASE_URL}/knowledge-bases/\${encodeURIComponent(payload.knowledgeBaseId)}/search\`,
+    `${API_BASE_URL}/knowledge-bases/${encodeURIComponent(payload.knowledgeBaseId)}/search`,
     {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -103,7 +103,7 @@ export async function chatWithKnowledgeBase(payload: {
   temperature?: number;
 }): Promise<KnowledgeChatResponse> {
   const response = await fetch(
-    \`\${API_BASE_URL}/knowledge-bases/\${encodeURIComponent(payload.knowledgeBaseId)}/chat\`,
+    `${API_BASE_URL}/knowledge-bases/${encodeURIComponent(payload.knowledgeBaseId)}/chat`,
     {
       method: "POST",
       headers: { "Content-Type": "application/json" },
