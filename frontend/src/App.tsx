@@ -8,6 +8,7 @@ import { createProject, listProjects, type Project } from "./api/projects";
 import { chatWithOllama, getOllamaStatus, listOllamaModels, type OllamaChatMessage, type OllamaModel, type OllamaRuntimeStatus } from "./api/runtime";
 import { prepareCsv, type DataPreparationResult } from "./api/dataPreparation";
 import { chatWithKnowledgeBase, uploadKnowledgeDocument, type KnowledgeChatResponse, type KnowledgeDocumentResult } from "./api/knowledge";
+import { runModelEvaluation, type EvaluationCaseInput, type ModelEvaluationResult } from "./api/evaluations";
 
 const navigation = [
   { label: "Overview", icon: LayoutDashboard, active: true },
@@ -60,7 +61,16 @@ function App() {
   const [knowledgeChatResult, setKnowledgeChatResult] = useState<KnowledgeChatResponse | null>(null);
   const [knowledgeError, setKnowledgeError] = useState("");
   const [isKnowledgeBusy, setIsKnowledgeBusy] = useState(false);
+  const [evaluationModel, setEvaluationModel] = useState("");
+  const [evaluationCases, setEvaluationCases] = useState<EvaluationCaseInput[]>([
+    { prompt: "What is 2 + 2? Reply with only the number.", referenceAnswer: "4" },
+    { prompt: "What is the capital of France? Reply with the city name only.", referenceAnswer: "Paris" },
+  ]);
+  const [evaluationResult, setEvaluationResult] = useState<ModelEvaluationResult | null>(null);
+  const [evaluationError, setEvaluationError] = useState("");
+  const [isRunningEvaluation, setIsRunningEvaluation] = useState(false);
   const activeKnowledgeBaseId = knowledgeProjectId || projects[0]?.id || "";
+  const activeEvaluationModel = evaluationModel || selectedChatModel || runtimeModels[0]?.name || "";
 
   useEffect(() => {
     listProjects()
@@ -202,6 +212,72 @@ function App() {
     } finally {
       setIsKnowledgeBusy(false);
     }
+  };
+
+  const handleRunEvaluation = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!activeEvaluationModel || isRunningEvaluation) return;
+
+    const cases = evaluationCases.map((item) => ({
+      prompt: item.prompt.trim(),
+      referenceAnswer: item.referenceAnswer.trim(),
+    }));
+    if (cases.some((item) => !item.prompt || !item.referenceAnswer)) {
+      setEvaluationError("Every test case needs both a question and a reference answer.");
+      return;
+    }
+
+    setIsRunningEvaluation(true);
+    setEvaluationError("");
+    setEvaluationResult(null);
+    try {
+      const result = await runModelEvaluation({
+        model: activeEvaluationModel,
+        cases,
+        temperature: 0.2,
+        numPredict: 256,
+      });
+      setEvaluationResult(result);
+    } catch (error) {
+      setEvaluationError(error instanceof Error ? error.message : "Model evaluation failed.");
+    } finally {
+      setIsRunningEvaluation(false);
+    }
+  };
+
+  const updateEvaluationCase = (index: number, field: keyof EvaluationCaseInput, value: string) => {
+    setEvaluationCases((current) => current.map((item, itemIndex) =>
+      itemIndex === index ? { ...item, [field]: value } : item,
+    ));
+    setEvaluationResult(null);
+    setEvaluationError("");
+  };
+
+  const addEvaluationCase = () => {
+    setEvaluationCases((current) => current.length >= 5
+      ? current
+      : [...current, { prompt: "", referenceAnswer: "" }]);
+    setEvaluationResult(null);
+  };
+
+  const removeEvaluationCase = (index: number) => {
+    setEvaluationCases((current) => current.length <= 1
+      ? current
+      : current.filter((_, itemIndex) => itemIndex !== index));
+    setEvaluationResult(null);
+  };
+
+  const downloadEvaluationReport = () => {
+    if (!evaluationResult) return;
+    const blob = new Blob([JSON.stringify(evaluationResult, null, 2)], { type: "application/json" });
+    const objectUrl = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = objectUrl;
+    anchor.download = `evaluation-${evaluationResult.model.replace(/[^a-zA-Z0-9._-]/g, "_")}.json`;
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+    URL.revokeObjectURL(objectUrl);
   };
 
   const useSuggestion = (prompt: string) => {
@@ -524,6 +600,102 @@ function App() {
               </div>
             )}
             <small className="disclaimer">Documents are indexed locally by Ollama and Qdrant. RAG can still hallucinate: verify citations for important decisions. This first version supports text and Markdown only.</small>
+          </section>
+          <section className="panel evaluation-studio-panel">
+            <div className="panel-heading">
+              <div><span className="eyebrow">EVALUATION LAB</span><h3>Benchmark a local model</h3></div>
+              <span className="soft-badge">Local inference · Reproducible cases</span>
+            </div>
+            <p className="evaluation-intro">Run the same questions against an installed model and compare its answers with reference responses. Each case reports generation latency, token counts, exact match and lexical F1.</p>
+            <div className="evaluation-model-row">
+              <label htmlFor="evaluation-model">Generation model</label>
+              <select id="evaluation-model" value={activeEvaluationModel} onChange={(event) => setEvaluationModel(event.target.value)} disabled={runtimeModels.length === 0 || isRunningEvaluation}>
+                {runtimeModels.length === 0
+                  ? <option value="">No local model available</option>
+                  : runtimeModels.map((model) => <option value={model.name} key={model.name}>{model.name}</option>)}
+              </select>
+              <span>{runtimeModels.length > 0 ? "Runs locally through Ollama" : "Connect Ollama to run an evaluation"}</span>
+            </div>
+            <form className="evaluation-form" onSubmit={handleRunEvaluation}>
+              <div className="evaluation-cases-heading">
+                <strong>Test cases</strong>
+                <span>{evaluationCases.length} / 5</span>
+              </div>
+              <div className="evaluation-case-list">
+                {evaluationCases.map((testCase, index) => (
+                  <article className="evaluation-case-editor" key={index}>
+                    <div className="evaluation-case-editor-heading">
+                      <strong>Case {index + 1}</strong>
+                      <button type="button" className="evaluation-remove-case" onClick={() => removeEvaluationCase(index)} disabled={evaluationCases.length <= 1 || isRunningEvaluation}>Remove</button>
+                    </div>
+                    <label>
+                      <span>Question / prompt</span>
+                      <textarea
+                        value={testCase.prompt}
+                        onChange={(event) => updateEvaluationCase(index, "prompt", event.target.value)}
+                        maxLength={4000}
+                        rows={2}
+                        placeholder="What should the model answer?"
+                        disabled={isRunningEvaluation}
+                      />
+                    </label>
+                    <label>
+                      <span>Reference answer</span>
+                      <textarea
+                        value={testCase.referenceAnswer}
+                        onChange={(event) => updateEvaluationCase(index, "referenceAnswer", event.target.value)}
+                        maxLength={4000}
+                        rows={2}
+                        placeholder="Expected answer for comparison"
+                        disabled={isRunningEvaluation}
+                      />
+                    </label>
+                  </article>
+                ))}
+              </div>
+              <div className="evaluation-actions">
+                <button type="button" className="secondary-button" onClick={addEvaluationCase} disabled={evaluationCases.length >= 5 || isRunningEvaluation}><Plus size={14} /> Add case</button>
+                <button type="submit" className="primary-button" disabled={!activeEvaluationModel || !evaluationCases.length || isRunningEvaluation}>
+                  {isRunningEvaluation ? "Evaluating locally…" : "Run evaluation"}
+                </button>
+              </div>
+            </form>
+            {evaluationError && <p className="inline-error" role="alert">{evaluationError}</p>}
+            {evaluationResult && (
+              <div className="evaluation-results">
+                <div className="evaluation-results-heading">
+                  <div><h4>Evaluation report</h4><small>{evaluationResult.model} · {evaluationResult.summary.totalCases} cases</small></div>
+                  <button type="button" className="secondary-button" onClick={downloadEvaluationReport}>Download JSON report</button>
+                </div>
+                <div className="evaluation-summary-grid">
+                  <div><span>Exact matches</span><strong>{evaluationResult.summary.exactMatches}/{evaluationResult.summary.totalCases}</strong></div>
+                  <div><span>Exact match rate</span><strong>{(evaluationResult.summary.exactMatchRate * 100).toFixed(0)}%</strong></div>
+                  <div><span>Mean token F1</span><strong>{evaluationResult.summary.meanTokenF1.toFixed(2)}</strong></div>
+                  <div><span>Average latency</span><strong>{evaluationResult.summary.averageLatencyMs.toLocaleString()} ms</strong></div>
+                </div>
+                <div className="evaluation-result-list">
+                  {evaluationResult.results.map((result) => (
+                    <article className="evaluation-result-case" key={result.caseNumber}>
+                      <div className="evaluation-result-case-heading">
+                        <strong>Case {result.caseNumber}</strong>
+                        <span className={result.exactMatch ? "evaluation-pass" : "evaluation-review"}>{result.exactMatch ? "Exact match" : "Review answer"}</span>
+                      </div>
+                      <p className="evaluation-prompt">{result.prompt}</p>
+                      <div className="evaluation-answer-grid">
+                        <div><span>Reference</span><p>{result.referenceAnswer}</p></div>
+                        <div><span>Model output</span><p>{result.generatedAnswer}</p></div>
+                      </div>
+                      <div className="evaluation-case-metrics">
+                        <span>Token F1 <strong>{result.tokenF1.toFixed(2)}</strong></span>
+                        <span>Latency <strong>{result.durationMs.toLocaleString()} ms</strong></span>
+                        <span>Output tokens <strong>{result.generatedTokenCount ?? "—"}</strong></span>
+                      </div>
+                    </article>
+                  ))}
+                </div>
+              </div>
+            )}
+            <small className="disclaimer">Exact match is strict after case/punctuation normalization. Token F1 measures word overlap, not semantic correctness. Review model outputs; these metrics are a screening aid, not a quality or safety certification.</small>
           </section>
         </div>
         <footer className="footer"><span><ShieldCheck size={15} /> Local-first · Your data stays under your control</span><span>AI_FACTORY_LOCAL <i>•</i> Early development</span></footer>
