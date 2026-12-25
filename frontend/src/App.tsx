@@ -5,6 +5,7 @@ import {
   Network, Plus, Rocket, Settings2, ShieldCheck, Sparkles, Workflow, X,
 } from "lucide-react";
 import { createProject, listProjects, type Project } from "./api/projects";
+import { getOllamaStatus, listOllamaModels, type OllamaModel, type OllamaRuntimeStatus } from "./api/runtime";
 
 const navigation = [
   { label: "Overview", icon: LayoutDashboard, active: true },
@@ -34,6 +35,10 @@ function App() {
   const [projectDescription, setProjectDescription] = useState("");
   const [formError, setFormError] = useState("");
   const [isSaving, setIsSaving] = useState(false);
+  const [runtimeStatus, setRuntimeStatus] = useState<OllamaRuntimeStatus | null>(null);
+  const [runtimeModels, setRuntimeModels] = useState<OllamaModel[]>([]);
+  const [runtimeError, setRuntimeError] = useState("");
+  const [isCheckingRuntime, setIsCheckingRuntime] = useState(false);
 
   useEffect(() => {
     listProjects()
@@ -42,6 +47,27 @@ function App() {
         error instanceof Error ? error.message : "Unable to load projects.",
       ))
       .finally(() => setIsLoadingProjects(false));
+  }, []);
+
+  const refreshRuntime = async () => {
+    setIsCheckingRuntime(true);
+    setRuntimeError("");
+    try {
+      const status = await getOllamaStatus();
+      setRuntimeStatus(status);
+      const models = await listOllamaModels();
+      setRuntimeModels(models);
+    } catch (error) {
+      setRuntimeStatus(null);
+      setRuntimeModels([]);
+      setRuntimeError(error instanceof Error ? error.message : "Unable to reach Ollama.");
+    } finally {
+      setIsCheckingRuntime(false);
+    }
+  };
+
+  useEffect(() => {
+    void refreshRuntime();
   }, []);
 
   const openCreateDialog = () => {
@@ -159,9 +185,10 @@ function App() {
           </section>
 
           <section className="panel resources-panel">
-            <div className="panel-heading"><div><span className="eyebrow">SYSTEM</span><h3>Local resources</h3></div><Gauge size={19} className="muted-icon" /></div>
-            <div className="resource-empty"><HardDrive size={23} /><div><strong>No compute node connected</strong><span>Connect a local runtime to monitor CPU, RAM and GPU resources.</span></div></div>
-            <button className="secondary-button full-width">Configure local connection</button>
+            <div className="panel-heading"><div><span className="eyebrow">SYSTEM</span><h3>Local model runtime</h3></div><Gauge size={19} className="muted-icon" /></div>
+            <div className="resource-empty"><HardDrive size={23} /><div><strong>{runtimeStatus?.connected ? "Ollama connected" : isCheckingRuntime ? "Checking Ollama…" : "Ollama not connected"}</strong><span>{runtimeStatus?.connected ? `${runtimeStatus.modelCount} local model(s) discovered. Runtime endpoint is configured on the backend.` : runtimeError || "Start Ollama locally, then check the connection again."}</span></div></div>
+            {runtimeModels.length > 0 && <div className="runtime-models">{runtimeModels.slice(0, 3).map((model) => <span key={model.name}>{model.name}</span>)}</div>}
+            <button className="secondary-button full-width" onClick={() => void refreshRuntime()} disabled={isCheckingRuntime}>{isCheckingRuntime ? "Checking…" : "Check Ollama connection"}</button>
           </section>
         </div>
         <footer className="footer"><span><ShieldCheck size={15} /> Local-first · Your data stays under your control</span><span>AI_FACTORY_LOCAL <i>•</i> Early development</span></footer>
