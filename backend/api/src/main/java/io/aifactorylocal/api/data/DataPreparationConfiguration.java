@@ -16,7 +16,7 @@ public class DataPreparationConfiguration {
     RestClient aiEngineRestClient(RestClient.Builder builder, AiEngineProperties properties) {
         SimpleClientHttpRequestFactory requestFactory = new SimpleClientHttpRequestFactory();
         requestFactory.setConnectTimeout(Duration.ofSeconds(3));
-        requestFactory.setReadTimeout(Duration.ofSeconds(60));
+        requestFactory.setReadTimeout(Duration.ofMinutes(3));
 
         return builder
                 .baseUrl(properties.baseUrl())

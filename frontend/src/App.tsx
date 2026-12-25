@@ -7,6 +7,7 @@ import {
 import { createProject, listProjects, type Project } from "./api/projects";
 import { chatWithOllama, getOllamaStatus, listOllamaModels, type OllamaChatMessage, type OllamaModel, type OllamaRuntimeStatus } from "./api/runtime";
 import { prepareCsv, type DataPreparationResult } from "./api/dataPreparation";
+import { chatWithKnowledgeBase, uploadKnowledgeDocument, type KnowledgeChatResponse, type KnowledgeDocumentResult } from "./api/knowledge";
 
 const navigation = [
   { label: "Overview", icon: LayoutDashboard, active: true },
@@ -51,6 +52,15 @@ function App() {
   const [isPreparingDataset, setIsPreparingDataset] = useState(false);
   const [dataPreparationResult, setDataPreparationResult] = useState<DataPreparationResult | null>(null);
   const [dataPreparationError, setDataPreparationError] = useState("");
+  const [knowledgeProjectId, setKnowledgeProjectId] = useState("");
+  const [knowledgeEmbeddingModel, setKnowledgeEmbeddingModel] = useState("nomic-embed-text");
+  const [knowledgeDocument, setKnowledgeDocument] = useState<File | null>(null);
+  const [knowledgeDocumentResult, setKnowledgeDocumentResult] = useState<KnowledgeDocumentResult | null>(null);
+  const [knowledgeQuestion, setKnowledgeQuestion] = useState("");
+  const [knowledgeChatResult, setKnowledgeChatResult] = useState<KnowledgeChatResponse | null>(null);
+  const [knowledgeError, setKnowledgeError] = useState("");
+  const [isKnowledgeBusy, setIsKnowledgeBusy] = useState(false);
+  const activeKnowledgeBaseId = knowledgeProjectId || projects[0]?.id || "";
 
   useEffect(() => {
     listProjects()
@@ -139,6 +149,59 @@ function App() {
     anchor.click();
     anchor.remove();
     URL.revokeObjectURL(objectUrl);
+  };
+
+  const handleIngestKnowledgeDocument = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!activeKnowledgeBaseId || !knowledgeDocument || isKnowledgeBusy) return;
+
+    if (knowledgeDocument.size > 5 * 1024 * 1024) {
+      setKnowledgeError("Documents are limited to 5 MB per upload.");
+      return;
+    }
+
+    setIsKnowledgeBusy(true);
+    setKnowledgeError("");
+    setKnowledgeDocumentResult(null);
+    setKnowledgeChatResult(null);
+    try {
+      const result = await uploadKnowledgeDocument(
+        activeKnowledgeBaseId,
+        knowledgeDocument,
+        knowledgeEmbeddingModel.trim(),
+      );
+      setKnowledgeDocumentResult(result);
+      setKnowledgeDocument(null);
+    } catch (error) {
+      setKnowledgeError(error instanceof Error ? error.message : "Document indexing failed.");
+    } finally {
+      setIsKnowledgeBusy(false);
+    }
+  };
+
+  const handleKnowledgeQuestion = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const question = knowledgeQuestion.trim();
+    if (!activeKnowledgeBaseId || !question || !selectedChatModel || isKnowledgeBusy) return;
+
+    setIsKnowledgeBusy(true);
+    setKnowledgeError("");
+    setKnowledgeChatResult(null);
+    try {
+      const result = await chatWithKnowledgeBase({
+        knowledgeBaseId: activeKnowledgeBaseId,
+        query: question,
+        embeddingModel: knowledgeEmbeddingModel.trim(),
+        generationModel: selectedChatModel,
+        topK: 5,
+        temperature: 0.2,
+      });
+      setKnowledgeChatResult(result);
+    } catch (error) {
+      setKnowledgeError(error instanceof Error ? error.message : "Knowledge chat failed.");
+    } finally {
+      setIsKnowledgeBusy(false);
+    }
   };
 
   const useSuggestion = (prompt: string) => {
@@ -352,6 +415,115 @@ function App() {
               </div>
             )}
             <small className="disclaimer">Detection is heuristic, not a GDPR compliance certification or a guarantee of irreversible anonymisation. Review the generated file before sharing or using it for training.</small>
+          </section>
+          <section className="panel knowledge-studio-panel">
+            <div className="panel-heading">
+              <div><span className="eyebrow">KNOWLEDGE STUDIO</span><h3>Build a local knowledge base</h3></div>
+              <span className="soft-badge">RAG · Qdrant + Ollama</span>
+            </div>
+            <p className="knowledge-intro">Index private text and Markdown documents into a project-specific vector collection. Ask questions and receive answers grounded in retrieved passages.</p>
+            <div className="knowledge-settings">
+              <label>
+                <span>Project knowledge base</span>
+                <select
+                  value={activeKnowledgeBaseId}
+                  onChange={(event) => {
+                    setKnowledgeProjectId(event.target.value);
+                    setKnowledgeDocumentResult(null);
+                    setKnowledgeChatResult(null);
+                    setKnowledgeError("");
+                  }}
+                  disabled={projects.length === 0 || isKnowledgeBusy}
+                >
+                  {projects.length === 0
+                    ? <option value="">Create a project first</option>
+                    : projects.map((project) => <option value={project.id} key={project.id}>{project.name}</option>)}
+                </select>
+              </label>
+              <label>
+                <span>Embedding model</span>
+                <input
+                  value={knowledgeEmbeddingModel}
+                  onChange={(event) => setKnowledgeEmbeddingModel(event.target.value)}
+                  maxLength={120}
+                  disabled={isKnowledgeBusy}
+                  aria-label="Embedding model"
+                />
+              </label>
+            </div>
+            {projects.length === 0 && (
+              <div className="knowledge-empty">
+                <p>Create a project to give its documents an isolated knowledge collection.</p>
+                <button className="secondary-button" type="button" onClick={openCreateDialog}><Plus size={15} /> Create project</button>
+              </div>
+            )}
+            <form className="knowledge-upload" onSubmit={handleIngestKnowledgeDocument}>
+              <label htmlFor="knowledge-document">Add a document <span>UTF-8 .txt or .md · up to 5 MB</span></label>
+              <input
+                id="knowledge-document"
+                type="file"
+                accept=".txt,.md,text/plain,text/markdown"
+                disabled={!activeKnowledgeBaseId || isKnowledgeBusy}
+                onChange={(event) => {
+                  setKnowledgeDocument(event.target.files?.[0] ?? null);
+                  setKnowledgeError("");
+                  setKnowledgeDocumentResult(null);
+                }}
+              />
+              <div className="knowledge-upload-actions">
+                <span>{knowledgeDocument ? `${knowledgeDocument.name} · ${(knowledgeDocument.size / 1024).toFixed(1)} KB` : "Choose a text document to index."}</span>
+                <button className="primary-button" type="submit" disabled={!activeKnowledgeBaseId || !knowledgeDocument || !knowledgeEmbeddingModel.trim() || isKnowledgeBusy}>
+                  {isKnowledgeBusy ? "Processing…" : "Index document"}
+                </button>
+              </div>
+            </form>
+            {knowledgeDocumentResult && (
+              <div className="knowledge-indexed" role="status">
+                <span className="knowledge-indexed-icon"><ShieldCheck size={17} /></span>
+                <div>
+                  <strong>{knowledgeDocumentResult.fileName} indexed</strong>
+                  <small>{knowledgeDocumentResult.chunkCount} passages · {knowledgeDocumentResult.vectorSize} dimensions · {knowledgeDocumentResult.embeddingModel}</small>
+                </div>
+              </div>
+            )}
+            <div className="knowledge-divider" />
+            <form className="knowledge-question-form" onSubmit={handleKnowledgeQuestion}>
+              <label htmlFor="knowledge-question">Ask your documents</label>
+              <textarea
+                id="knowledge-question"
+                value={knowledgeQuestion}
+                onChange={(event) => setKnowledgeQuestion(event.target.value)}
+                maxLength={2000}
+                rows={2}
+                placeholder="Ask a question grounded in your indexed documents…"
+                disabled={!activeKnowledgeBaseId || isKnowledgeBusy}
+              />
+              <div className="knowledge-question-footer">
+                <span>{selectedChatModel ? `Answer model: ${selectedChatModel}` : "Connect Ollama and select a local generation model."}</span>
+                <button className="secondary-button" type="submit" disabled={!activeKnowledgeBaseId || !knowledgeQuestion.trim() || !knowledgeEmbeddingModel.trim() || !selectedChatModel || isKnowledgeBusy}>
+                  {isKnowledgeBusy ? "Searching and generating…" : "Ask with RAG"}
+                </button>
+              </div>
+            </form>
+            {knowledgeError && <p className="inline-error" role="alert">{knowledgeError}</p>}
+            {knowledgeChatResult && (
+              <div className="knowledge-answer">
+                <div className="knowledge-answer-heading"><strong>Grounded answer</strong><span>{knowledgeChatResult.citations.length} source(s)</span></div>
+                <p>{knowledgeChatResult.answer}</p>
+                {knowledgeChatResult.citations.length > 0 && (
+                  <div className="knowledge-citations">
+                    <strong>Retrieved sources</strong>
+                    {knowledgeChatResult.citations.map((citation, index) => (
+                      <article className="knowledge-citation" key={`${citation.documentId}-${citation.chunkIndex}`}>
+                        <div><span>[{index + 1}] {citation.fileName}</span><small>Passage {citation.chunkIndex + 1} · score {citation.score.toFixed(3)}</small></div>
+                        <p>{citation.excerpt}</p>
+                      </article>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+            <small className="disclaimer">Documents are indexed locally by Ollama and Qdrant. RAG can still hallucinate: verify citations for important decisions. This first version supports text and Markdown only.</small>
           </section>
         </div>
         <footer className="footer"><span><ShieldCheck size={15} /> Local-first · Your data stays under your control</span><span>AI_FACTORY_LOCAL <i>•</i> Early development</span></footer>
