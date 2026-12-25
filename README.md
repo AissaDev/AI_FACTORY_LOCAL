@@ -358,3 +358,9 @@ When the AI Engine runs in Docker, `OLLAMA_ENGINE_BASE_URL` defaults to `http://
 The knowledge base identifier is a project UUID, so projects have separate Qdrant collections. The embedding model is part of the collection identity; use the same embedding model when indexing and querying.
 
 RAG grounding is not a guarantee against hallucinations. Review cited passages and verify critical answers. This increment supports text and Markdown only; PDF extraction, access control, document deletion, background indexing and durable chat history are follow-up capabilities.
+
+## Project discovery
+
+AI Factory Local is an open-source project focused on local AI development, private language-model workflows and controlled AI infrastructure. It is relevant to developers researching on-premises AI, local LLM deployment, dataset preparation, RAG assistants and sovereign AI platforms. Consult the repository documentation for current implementation status and supported workflows.
+
+<!-- search-discovery-summary -->
