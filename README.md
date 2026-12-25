@@ -326,3 +326,35 @@ docker compose up -d ai-engine
 ```
 
 The Spring Boot API uses `AI_ENGINE_BASE_URL=http://localhost:8001` by default. Override this environment variable when the engine is hosted at another local address.
+
+
+## Knowledge Studio — local RAG
+
+The first local RAG workflow supports UTF-8 `.txt` and `.md` documents up to 5 MB. The AI Engine splits each document into overlapping chunks, requests embeddings from the configured local Ollama model and stores vectors plus source text in Qdrant. Search embeds the question and retrieves the most relevant chunks. The chat endpoint gives those passages to a local Ollama generation model and returns source citations.
+
+### Local setup
+
+Start Qdrant and the Python engine:
+
+```bash
+docker compose up -d qdrant ai-engine
+```
+
+Pull an embedding model and a chat model into the Ollama runtime on the host:
+
+```bash
+ollama pull nomic-embed-text
+ollama pull qwen2.5:7b
+```
+
+When the AI Engine runs in Docker, `OLLAMA_ENGINE_BASE_URL` defaults to `http://host.docker.internal:11434`. Override it when Ollama is hosted elsewhere.
+
+### API
+
+- `POST /api/v1/knowledge-bases/{knowledgeBaseId}/documents` — raw UTF-8 document body with `X-Filename` and `X-Embedding-Model` headers.
+- `POST /api/v1/knowledge-bases/{knowledgeBaseId}/search` — retrieve the top passages for a question.
+- `POST /api/v1/knowledge-bases/{knowledgeBaseId}/chat` — answer using retrieved passages and return citations.
+
+The knowledge base identifier is a project UUID, so projects have separate Qdrant collections. The embedding model is part of the collection identity; use the same embedding model when indexing and querying.
+
+RAG grounding is not a guarantee against hallucinations. Review cited passages and verify critical answers. This increment supports text and Markdown only; PDF extraction, access control, document deletion, background indexing and durable chat history are follow-up capabilities.

@@ -2,6 +2,7 @@ package io.aifactorylocal.api.common;
 
 import io.aifactorylocal.api.job.InvalidJobStateException;
 import io.aifactorylocal.api.job.JobNotFoundException;
+import io.aifactorylocal.api.knowledge.KnowledgeRequestRejectedException;
 import io.aifactorylocal.api.data.AiEngineUnavailableException;
 import io.aifactorylocal.api.data.DataPreparationRejectedException;
 import io.aifactorylocal.api.project.ProjectNotFoundException;
@@ -50,6 +51,13 @@ public class ApiExceptionHandler {
     ProblemDetail handleRuntimeUnavailable(ModelRuntimeUnavailableException exception) {
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.SERVICE_UNAVAILABLE, exception.getMessage());
         problem.setTitle("Model runtime unavailable");
+        return problem;
+    }
+
+    @ExceptionHandler(KnowledgeRequestRejectedException.class)
+    ProblemDetail handleKnowledgeRequestRejected(KnowledgeRequestRejectedException exception) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.UNPROCESSABLE_ENTITY, exception.getMessage());
+        problem.setTitle("Knowledge request rejected");
         return problem;
     }
 

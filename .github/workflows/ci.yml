@@ -35,6 +35,8 @@ jobs:
           distribution: temurin
           java-version: "21"
           cache: maven
+      - name: Validate Docker Compose configuration
+        run: docker compose config --quiet
       - name: Verify backend
         run: mvn -B -ntp -f backend/pom.xml verify
   frontend:
