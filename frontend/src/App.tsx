@@ -2,10 +2,10 @@ import { useEffect, useState, type FormEvent } from "react";
 import {
   Activity, Bot, Boxes, BrainCircuit, ChartLine, CircleHelp,
   Cpu, Database, FolderKanban, Gauge, HardDrive, LayoutDashboard,
-  Network, Plus, Rocket, Settings2, ShieldCheck, Sparkles, Workflow, X,
+  Network, Plus, Rocket, Send, Settings2, ShieldCheck, Sparkles, Workflow, X,
 } from "lucide-react";
 import { createProject, listProjects, type Project } from "./api/projects";
-import { getOllamaStatus, listOllamaModels, type OllamaModel, type OllamaRuntimeStatus } from "./api/runtime";
+import { chatWithOllama, getOllamaStatus, listOllamaModels, type OllamaChatMessage, type OllamaModel, type OllamaRuntimeStatus } from "./api/runtime";
 
 const navigation = [
   { label: "Overview", icon: LayoutDashboard, active: true },
@@ -39,6 +39,13 @@ function App() {
   const [runtimeModels, setRuntimeModels] = useState<OllamaModel[]>([]);
   const [runtimeError, setRuntimeError] = useState("");
   const [isCheckingRuntime, setIsCheckingRuntime] = useState(false);
+  const [selectedChatModel, setSelectedChatModel] = useState("");
+  const [chatPrompt, setChatPrompt] = useState("");
+  const [chatMessages, setChatMessages] = useState<OllamaChatMessage[]>([
+    { role: "assistant", content: "Welcome. Select a local model and send a prompt to start a private conversation through your Ollama runtime." },
+  ]);
+  const [chatError, setChatError] = useState("");
+  const [isSendingPrompt, setIsSendingPrompt] = useState(false);
 
   useEffect(() => {
     listProjects()
@@ -57,9 +64,11 @@ function App() {
       setRuntimeStatus(status);
       const models = await listOllamaModels();
       setRuntimeModels(models);
+      setSelectedChatModel((current) => models.some((model) => model.name === current) ? current : (models[0]?.name ?? ""));
     } catch (error) {
       setRuntimeStatus(null);
       setRuntimeModels([]);
+      setSelectedChatModel("");
       setRuntimeError(error instanceof Error ? error.message : "Unable to reach Ollama.");
     } finally {
       setIsCheckingRuntime(false);
@@ -69,6 +78,37 @@ function App() {
   useEffect(() => {
     void refreshRuntime();
   }, []);
+
+  const handleSendPrompt = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const prompt = chatPrompt.trim();
+    if (!prompt || !selectedChatModel || isSendingPrompt) return;
+
+    const userMessage: OllamaChatMessage = { role: "user", content: prompt };
+    const nextMessages = [...chatMessages, userMessage];
+    setChatMessages(nextMessages);
+    setChatPrompt("");
+    setChatError("");
+    setIsSendingPrompt(true);
+
+    try {
+      const result = await chatWithOllama({
+        model: selectedChatModel,
+        messages: nextMessages,
+        temperature: 0.2,
+      });
+      setChatMessages([...nextMessages, { role: "assistant", content: result.content }]);
+    } catch (error) {
+      setChatError(error instanceof Error ? error.message : "The local model did not respond.");
+    } finally {
+      setIsSendingPrompt(false);
+    }
+  };
+
+  const useSuggestion = (prompt: string) => {
+    setChatPrompt(prompt);
+    setChatError("");
+  };
 
   const openCreateDialog = () => {
     setProjectName("");
@@ -157,11 +197,32 @@ function App() {
           </section>
 
           <section className="panel assistant-panel">
-            <div className="panel-heading"><div className="assistant-title"><span className="assistant-icon"><Bot size={19} /></span><div><h3>AI Factory Copilot</h3><small>Your project assistant</small></div></div><span className="online-dot">● UI preview</span></div>
-            <div className="assistant-message">Welcome! I can help you plan a local AI project, select an approach and understand the next steps.</div>
-            <div className="suggestions"><button>Prepare my dataset</button><button>Connect a local model</button><button>Explain RAG vs fine-tuning</button></div>
-            <div className="chat-input"><span>Describe what you want to build…</span><button aria-label="Send prompt"><Activity size={17} /></button></div>
-            <small className="disclaimer">Copilot preview — AI orchestration will be connected in a later milestone.</small>
+            <div className="panel-heading"><div className="assistant-title"><span className="assistant-icon"><Bot size={19} /></span><div><h3>Local AI Chat</h3><small>Private inference via Ollama</small></div></div><span className={runtimeStatus?.connected ? "online-dot" : "offline-dot"}>{runtimeStatus?.connected ? "● LOCAL" : "● OFFLINE"}</span></div>
+            <div className="chat-toolbar">
+              <label htmlFor="chat-model">Model</label>
+              <select id="chat-model" value={selectedChatModel} onChange={(event) => setSelectedChatModel(event.target.value)} disabled={runtimeModels.length === 0 || isSendingPrompt}>
+                {runtimeModels.length === 0 ? <option value="">No local model available</option> : runtimeModels.map((model) => <option value={model.name} key={model.name}>{model.name}</option>)}
+              </select>
+            </div>
+            <div className="chat-history" role="log" aria-live="polite" aria-label="Conversation">
+              {chatMessages.map((message, index) => (
+                <div className={message.role === "user" ? "chat-bubble user" : "chat-bubble assistant"} key={index}>
+                  <span>{message.role === "user" ? "YOU" : "MODEL"}</span>
+                  <p>{message.content}</p>
+                </div>
+              ))}
+              {isSendingPrompt && <div className="chat-pending" role="status">Generating with {selectedChatModel}…</div>}
+            </div>
+            {chatError && <p className="inline-error" role="alert">{chatError}</p>}
+            <form className="chat-input" onSubmit={handleSendPrompt}>
+              <input aria-label="Message to local model" value={chatPrompt} onChange={(event) => setChatPrompt(event.target.value)} placeholder={selectedChatModel ? "Ask your local model…" : "Install a model and refresh the connection"} disabled={!selectedChatModel || isSendingPrompt} maxLength={12000} />
+              <button type="submit" aria-label="Send prompt" disabled={!selectedChatModel || !chatPrompt.trim() || isSendingPrompt}><Send size={16} /></button>
+            </form>
+            <div className="suggestions">
+              <button type="button" onClick={() => useSuggestion("Explain the architecture of a local AI factory.")}>Explain the architecture</button>
+              <button type="button" onClick={() => useSuggestion("What is the difference between RAG and fine-tuning?")}>RAG vs fine-tuning</button>
+            </div>
+            <small className="disclaimer">Prompts are sent to the configured local Ollama runtime through the backend. No cloud model provider is used by this chat.</small>
           </section>
 
           <section className="panel projects-panel">

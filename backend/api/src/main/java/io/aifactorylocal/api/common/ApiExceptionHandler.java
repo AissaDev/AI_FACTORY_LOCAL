@@ -4,6 +4,7 @@ import io.aifactorylocal.api.job.InvalidJobStateException;
 import io.aifactorylocal.api.job.JobNotFoundException;
 import io.aifactorylocal.api.project.ProjectNotFoundException;
 import io.aifactorylocal.api.runtime.ollama.ModelRuntimeUnavailableException;
+import io.aifactorylocal.api.runtime.ollama.OllamaChatRequestRejectedException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.web.bind.MethodArgumentNotValidException;
@@ -33,6 +34,13 @@ public class ApiExceptionHandler {
     ProblemDetail handleInvalidJobState(InvalidJobStateException exception) {
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, exception.getMessage());
         problem.setTitle("Invalid job state");
+        return problem;
+    }
+
+    @ExceptionHandler(OllamaChatRequestRejectedException.class)
+    ProblemDetail handleChatRequestRejected(OllamaChatRequestRejectedException exception) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.UNPROCESSABLE_ENTITY, exception.getMessage());
+        problem.setTitle("Ollama rejected the chat request");
         return problem;
     }
 
