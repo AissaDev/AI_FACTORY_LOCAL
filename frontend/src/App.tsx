@@ -6,6 +6,7 @@ import {
 } from "lucide-react";
 import { createProject, listProjects, type Project } from "./api/projects";
 import { chatWithOllama, getOllamaStatus, listOllamaModels, type OllamaChatMessage, type OllamaModel, type OllamaRuntimeStatus } from "./api/runtime";
+import { prepareCsv, type DataPreparationResult } from "./api/dataPreparation";
 
 const navigation = [
   { label: "Overview", icon: LayoutDashboard, active: true },
@@ -46,6 +47,10 @@ function App() {
   ]);
   const [chatError, setChatError] = useState("");
   const [isSendingPrompt, setIsSendingPrompt] = useState(false);
+  const [datasetFile, setDatasetFile] = useState<File | null>(null);
+  const [isPreparingDataset, setIsPreparingDataset] = useState(false);
+  const [dataPreparationResult, setDataPreparationResult] = useState<DataPreparationResult | null>(null);
+  const [dataPreparationError, setDataPreparationError] = useState("");
 
   useEffect(() => {
     listProjects()
@@ -103,6 +108,37 @@ function App() {
     } finally {
       setIsSendingPrompt(false);
     }
+  };
+
+  const handlePrepareDataset = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!datasetFile || isPreparingDataset) return;
+
+    setIsPreparingDataset(true);
+    setDataPreparationError("");
+    setDataPreparationResult(null);
+    try {
+      const result = await prepareCsv(datasetFile);
+      setDataPreparationResult(result);
+    } catch (error) {
+      setDataPreparationError(error instanceof Error ? error.message : "Dataset preparation failed.");
+    } finally {
+      setIsPreparingDataset(false);
+    }
+  };
+
+  const downloadAnonymizedCsv = () => {
+    if (!dataPreparationResult) return;
+    const blob = new Blob([dataPreparationResult.anonymizedCsv], { type: "text/csv;charset=utf-8" });
+    const objectUrl = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    const safeName = dataPreparationResult.fileName.replace(/[^a-zA-Z0-9._-]/g, "_");
+    anchor.href = objectUrl;
+    anchor.download = `anonymized-${safeName}`;
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+    URL.revokeObjectURL(objectUrl);
   };
 
   const useSuggestion = (prompt: string) => {
@@ -250,6 +286,72 @@ function App() {
             <div className="resource-empty"><HardDrive size={23} /><div><strong>{runtimeStatus?.connected ? "Ollama connected" : isCheckingRuntime ? "Checking Ollama…" : "Ollama not connected"}</strong><span>{runtimeStatus?.connected ? `${runtimeStatus.modelCount} local model(s) discovered. Runtime endpoint is configured on the backend.` : runtimeError || "Start Ollama locally, then check the connection again."}</span></div></div>
             {runtimeModels.length > 0 && <div className="runtime-models">{runtimeModels.slice(0, 3).map((model) => <span key={model.name}>{model.name}</span>)}</div>}
             <button className="secondary-button full-width" onClick={() => void refreshRuntime()} disabled={isCheckingRuntime}>{isCheckingRuntime ? "Checking…" : "Check Ollama connection"}</button>
+          </section>
+          <section className="panel data-studio-panel">
+            <div className="panel-heading">
+              <div><span className="eyebrow">DATA STUDIO</span><h3>Prepare and inspect a CSV</h3></div>
+              <span className="soft-badge">Local processing</span>
+            </div>
+            <p className="dataset-intro">Upload a CSV to inspect its structure and create a copy with common direct identifiers masked. The original file is not modified.</p>
+            <form className="dataset-upload-form" onSubmit={handlePrepareDataset}>
+              <label className="dataset-file-label" htmlFor="dataset-csv">CSV file <span>Up to 10 MB</span></label>
+              <input
+                id="dataset-csv"
+                type="file"
+                accept=".csv,text/csv"
+                disabled={isPreparingDataset}
+                onChange={(event) => {
+                  setDatasetFile(event.target.files?.[0] ?? null);
+                  setDataPreparationResult(null);
+                  setDataPreparationError("");
+                }}
+              />
+              <div className="dataset-upload-actions">
+                <span>{datasetFile ? `${datasetFile.name} · ${(datasetFile.size / 1024).toFixed(1)} KB` : "Choose a UTF-8 CSV file to begin."}</span>
+                <button className="primary-button" type="submit" disabled={!datasetFile || isPreparingDataset}>
+                  {isPreparingDataset ? "Preparing…" : "Profile and mask CSV"}
+                </button>
+              </div>
+            </form>
+            {dataPreparationError && <p className="inline-error" role="alert">{dataPreparationError}</p>}
+            {dataPreparationResult && (
+              <div className="dataset-results">
+                <div className="dataset-summary-grid">
+                  <div><span>Rows</span><strong>{dataPreparationResult.rowCount.toLocaleString()}</strong></div>
+                  <div><span>Columns</span><strong>{dataPreparationResult.columnCount}</strong></div>
+                  <div><span>Masked cells</span><strong>{dataPreparationResult.maskedCellCount.toLocaleString()}</strong></div>
+                </div>
+                <div className="dataset-results-heading">
+                  <div><h4>Column profile</h4><small>Original values are never shown in this summary.</small></div>
+                  <button className="secondary-button" type="button" onClick={downloadAnonymizedCsv}>Download masked CSV</button>
+                </div>
+                <div className="dataset-column-list">
+                  {dataPreparationResult.columns.map((column) => (
+                    <article className="dataset-column" key={column.name}>
+                      <div className="dataset-column-main">
+                        <strong>{column.name}</strong>
+                        <span>{column.inferredType}</span>
+                      </div>
+                      <div className="dataset-column-metrics">
+                        <small>{column.nullCount.toLocaleString()} empty</small>
+                        <small>{column.distinctCount.toLocaleString()} distinct</small>
+                        <small>{column.maskedValuesCount.toLocaleString()} masked</small>
+                      </div>
+                      <div className="dataset-pii-tags">
+                        {column.detectedPiiTypes.length > 0
+                          ? column.detectedPiiTypes.map((type) => <span key={type}>{type}</span>)
+                          : <span className="no-pii-tag">No pattern detected</span>}
+                      </div>
+                    </article>
+                  ))}
+                </div>
+                <div className="dataset-warnings">
+                  <strong>Review before use</strong>
+                  {dataPreparationResult.warnings.map((warning, index) => <p key={index}>{warning}</p>)}
+                </div>
+              </div>
+            )}
+            <small className="disclaimer">Detection is heuristic, not a GDPR compliance certification or a guarantee of irreversible anonymisation. Review the generated file before sharing or using it for training.</small>
           </section>
         </div>
         <footer className="footer"><span><ShieldCheck size={15} /> Local-first · Your data stays under your control</span><span>AI_FACTORY_LOCAL <i>•</i> Early development</span></footer>

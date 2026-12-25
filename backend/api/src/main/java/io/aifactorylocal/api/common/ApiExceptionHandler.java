@@ -2,6 +2,8 @@ package io.aifactorylocal.api.common;
 
 import io.aifactorylocal.api.job.InvalidJobStateException;
 import io.aifactorylocal.api.job.JobNotFoundException;
+import io.aifactorylocal.api.data.AiEngineUnavailableException;
+import io.aifactorylocal.api.data.DataPreparationRejectedException;
 import io.aifactorylocal.api.project.ProjectNotFoundException;
 import io.aifactorylocal.api.runtime.ollama.ModelRuntimeUnavailableException;
 import io.aifactorylocal.api.runtime.ollama.OllamaChatRequestRejectedException;
@@ -48,6 +50,20 @@ public class ApiExceptionHandler {
     ProblemDetail handleRuntimeUnavailable(ModelRuntimeUnavailableException exception) {
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.SERVICE_UNAVAILABLE, exception.getMessage());
         problem.setTitle("Model runtime unavailable");
+        return problem;
+    }
+
+    @ExceptionHandler(DataPreparationRejectedException.class)
+    ProblemDetail handleDataPreparationRejected(DataPreparationRejectedException exception) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.UNPROCESSABLE_ENTITY, exception.getMessage());
+        problem.setTitle("Dataset preparation rejected");
+        return problem;
+    }
+
+    @ExceptionHandler(AiEngineUnavailableException.class)
+    ProblemDetail handleAiEngineUnavailable(AiEngineUnavailableException exception) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.SERVICE_UNAVAILABLE, exception.getMessage());
+        problem.setTitle("AI Engine unavailable");
         return problem;
     }
 

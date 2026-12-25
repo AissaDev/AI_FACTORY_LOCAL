@@ -300,3 +300,29 @@ ollama pull qwen2.5:7b
 ```
 
 This first chat adapter is intentionally non-streaming. Streaming, conversation persistence, workspace authorization and prompt governance remain separate follow-up capabilities.
+
+
+## Data Studio — CSV profiling and identifier masking
+
+The first Data Studio vertical slice accepts UTF-8 CSV files up to 10 MB and profiles their structure: row and column counts, inferred column types, empty values and distinct counts. It creates a separate CSV copy with common direct identifiers masked using consistent replacement tokens.
+
+The current heuristic recognises common identifier column names and patterns for email addresses, French phone numbers, IBAN-like values and IPv4 addresses. It deliberately does not return original sample values in the column profile.
+
+### API
+
+- `POST /api/v1/data/prepare` — multipart form upload using the `file` field.
+- Spring Boot forwards the content to the local Python AI Engine at `/api/v1/data/prepare`.
+- Configure the engine URL with `AI_ENGINE_BASE_URL` (default: `http://localhost:8001`).
+
+### Important limitations
+
+This is a data-minimisation and review aid, **not an anonymisation guarantee or GDPR compliance certification**. Detection can miss free-text context, indirect identifiers, unusual formats and domain-specific sensitive information. The generated copy must be reviewed before sharing, production use or model training. The uploaded file is processed in memory for the request; this increment does not persist the dataset or retain the original file.
+
+
+Start the local engine with Docker Compose:
+
+```bash
+docker compose up -d ai-engine
+```
+
+The Spring Boot API uses `AI_ENGINE_BASE_URL=http://localhost:8001` by default. Override this environment variable when the engine is hosted at another local address.
