@@ -282,3 +282,21 @@ Available endpoints:
 - `GET /api/v1/model-runtimes/ollama/models` — installed model metadata.
 
 If Ollama is unavailable, the API returns HTTP 503 with a Problem Details response. This integration is a local model-discovery adapter; model inference, generation and training orchestration are separate roadmap items.
+
+
+## Local chat inference
+
+The Model Hub now exposes a non-streaming chat endpoint for models installed in the configured local Ollama runtime. The dashboard's **Local AI Chat** panel uses this endpoint; the browser never connects directly to Ollama.
+
+- `POST /api/v1/model-runtimes/ollama/chat`
+- The request accepts a local model name, a bounded list of chat messages, and optional temperature / prediction limits.
+- The response includes the generated content, completion status, generation duration and token counters when reported by Ollama.
+- The inference adapter allows up to three minutes for local generation. A missing model is reported as an invalid request; an unreachable runtime is reported as unavailable.
+
+Pull a model before chatting, for example:
+
+```bash
+ollama pull qwen2.5:7b
+```
+
+This first chat adapter is intentionally non-streaming. Streaming, conversation persistence, workspace authorization and prompt governance remain separate follow-up capabilities.

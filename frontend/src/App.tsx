@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 import {
-  Activity, Bot, Boxes, BrainCircuit, ChartLine, CircleHelp,
+  Bot, Boxes, BrainCircuit, ChartLine, CircleHelp,
   Cpu, Database, FolderKanban, Gauge, HardDrive, LayoutDashboard,
   Network, Plus, Rocket, Send, Settings2, ShieldCheck, Sparkles, Workflow, X,
 } from "lucide-react";
@@ -94,7 +94,7 @@ function App() {
     try {
       const result = await chatWithOllama({
         model: selectedChatModel,
-        messages: nextMessages,
+        messages: nextMessages.slice(-40),
         temperature: 0.2,
       });
       setChatMessages([...nextMessages, { role: "assistant", content: result.content }]);
