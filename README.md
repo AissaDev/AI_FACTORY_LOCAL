@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="LICENSE"><img src="https://img.shields.io/badge/License-AGPL--3.0-blue.svg" alt="AGPL-3.0 License"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MITNC--1.0-red.svg" alt="MITNC-1.0 License"></a>
   <img src="https://img.shields.io/badge/Local--First-Designed-success" alt="Local first">
   <img src="https://img.shields.io/badge/Status-Early%20Development-orange" alt="Early development">
   <img src="https://img.shields.io/badge/Architecture-Modular-informational" alt="Modular architecture">
@@ -28,7 +28,7 @@
 
 ## Vision
 
-**AI_FACTORY_LOCAL is an open-source platform designed to industrialize the creation, customization and operation of AI models in local, private and on-premise environments.**
+**AI_FACTORY_LOCAL is an source-available platform designed to industrialize the creation, customization and operation of AI models in local, private and on-premise environments.**
 
 The goal is to make advanced AI workflows accessible through a modern, intelligent interface — so that an individual, developer, consultant or company can start with an existing model, private data, or both, and turn them into a specialized AI solution.
 
@@ -251,11 +251,11 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for contribution guidelines.
 
 ## License
 
-AI_FACTORY_LOCAL is licensed under the **GNU Affero General Public License v3.0 only (AGPL-3.0-only)**. See the [LICENSE](LICENSE) file.
+AI_FACTORY_LOCAL is licensed under the **MIT + NO CLAUDE License (MITNC-1.0)**. See the [LICENSE](LICENSE) file.
 
-AGPL-3.0 is a strong copyleft open-source license. It permits use, modification, distribution and commercial use subject to its conditions. When you convey covered modified versions, the license requires compliance with its source-code and notice obligations. Section 13 also addresses users interacting with a modified version remotely over a network.
+MITNC-1.0 grants MIT-style permissions to users other than the excluded parties defined in the license. It is a source-available custom license, not an OSI-approved source-available license. Review the full license text before reuse.
 
-**Open source does not mean public domain.** Copyright in original source code and creative assets remains with their respective rightsholders, subject to the license grants. The AGPL license does not grant permission to use project trademarks, logos or branding. No trademark license is granted by this repository.
+**Source-available does not mean public domain.** Copyright in original source code and creative assets remains with their respective rightsholders, subject to the license grants. MITNC-1.0 does not grant permission to use project trademarks, logos or branding. No trademark license is granted by this repository.
 
 The general idea of a local AI factory is not owned through copyright. The project name, logo, original code and documentation are separate matters; trademark, patent and contributor-rights strategies require their own review. This README is informational and is not legal advice.
 
@@ -378,7 +378,7 @@ RAG grounding is not a guarantee against hallucinations. Review cited passages a
 
 ## Project discovery
 
-AI Factory Local is an open-source project for building local-first AI workflows with a React and TypeScript frontend, a Java 21 Spring Boot backend and a Python AI engine. It explores private AI infrastructure, local language-model workflows, dataset preparation, retrieval-augmented generation (RAG), model evaluation and controlled on-premises AI development. Review the implemented modules and documentation for the exact capabilities currently available; roadmap items are not presented as completed features.
+AI Factory Local is an source-available project for building local-first AI workflows with a React and TypeScript frontend, a Java 21 Spring Boot backend and a Python AI engine. It explores private AI infrastructure, local language-model workflows, dataset preparation, retrieval-augmented generation (RAG), model evaluation and controlled on-premises AI development. Review the implemented modules and documentation for the exact capabilities currently available; roadmap items are not presented as completed features.
 
 <!-- search-discovery-summary -->
 
