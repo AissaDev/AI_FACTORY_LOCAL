@@ -381,3 +381,36 @@ RAG grounding is not a guarantee against hallucinations. Review cited passages a
 AI Factory Local is an open-source project for building local-first AI workflows with a React and TypeScript frontend, a Java 21 Spring Boot backend and a Python AI engine. It explores private AI infrastructure, local language-model workflows, dataset preparation, retrieval-augmented generation (RAG), model evaluation and controlled on-premises AI development. Review the implemented modules and documentation for the exact capabilities currently available; roadmap items are not presented as completed features.
 
 <!-- search-discovery-summary -->
+
+
+## Evaluation Lab — compare local model responses
+
+The Evaluation Lab runs a small, repeatable set of prompts against a selected local Ollama model and compares generated answers with reference answers.
+
+### API
+
+`POST /api/v1/evaluations/run`
+
+```json
+{
+  "model": "qwen2.5:7b",
+  "temperature": 0.2,
+  "numPredict": 256,
+  "cases": [
+    {
+      "prompt": "What is 2 + 2? Reply with only the number.",
+      "referenceAnswer": "4"
+    },
+    {
+      "prompt": "What is the capital of France? Reply with the city name only.",
+      "referenceAnswer": "Paris"
+    }
+  ]
+}
+```
+
+The response includes each generated answer, elapsed time, token counts when supplied by Ollama, exact match and token-overlap F1. The summary reports exact-match rate, mean token F1, average latency and generated-token count.
+
+The run is deliberately bounded to five cases and executed sequentially to avoid overloading local hardware. The dashboard can export the returned report as JSON. Evaluation history is not yet persisted by the backend.
+
+**Metric limitations:** exact match is strict after case and punctuation normalization. Token F1 measures lexical overlap; it does not measure semantic correctness, factuality, safety or usefulness. Human review remains necessary.

@@ -12,8 +12,10 @@ from app.data_preparation import (
     InvalidDatasetError,
     prepare_csv_content,
 )
+from app.evaluation import ModelEvaluationRequest, ModelEvaluationResponse, run_model_evaluation
 from app.knowledge import (
     MAX_DOCUMENT_BYTES,
+    OLLAMA_BASE_URL,
     KnowledgeChatRequest,
     KnowledgeChatResponse,
     KnowledgeDocumentResponse,
@@ -139,6 +141,24 @@ async def chat_with_knowledge_base(
 ) -> KnowledgeChatResponse:
     try:
         return await chat_with_knowledge(knowledge_base_id, payload, client)
+    except KnowledgeRequestRejectedError as exception:
+        raise HTTPException(status_code=422, detail=str(exception)) from exception
+    except KnowledgeEngineUnavailableError as exception:
+        raise HTTPException(status_code=503, detail=str(exception)) from exception
+
+
+
+@app.post(
+    "/api/v1/evaluations/run",
+    response_model=ModelEvaluationResponse,
+    tags=["evaluation"],
+)
+async def run_evaluation(
+    payload: ModelEvaluationRequest,
+    client: httpx.AsyncClient = Depends(get_ai_http_client),
+) -> ModelEvaluationResponse:
+    try:
+        return await run_model_evaluation(payload, client, OLLAMA_BASE_URL)
     except KnowledgeRequestRejectedError as exception:
         raise HTTPException(status_code=422, detail=str(exception)) from exception
     except KnowledgeEngineUnavailableError as exception:
