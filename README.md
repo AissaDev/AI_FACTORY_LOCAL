@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="LICENSE"><img src="https://img.shields.io/badge/License-AGPL--3.0-blue.svg" alt="AGPL-3.0 License"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-green.svg" alt="MIT License"></a>
   <img src="https://img.shields.io/badge/Local--First-Designed-success" alt="Local first">
   <img src="https://img.shields.io/badge/Status-Early%20Development-orange" alt="Early development">
   <img src="https://img.shields.io/badge/Architecture-Modular-informational" alt="Modular architecture">
@@ -251,9 +251,9 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for contribution guidelines.
 
 ## License
 
-AI_FACTORY_LOCAL is licensed under the **GNU Affero General Public License v3.0 only (AGPL-3.0-only)**. See the [LICENSE](LICENSE) file.
+AI_FACTORY_LOCAL is licensed under the **MIT License**. See the [LICENSE](LICENSE) file.
 
-AGPL-3.0 is a strong copyleft open-source license. It permits use, modification, distribution and commercial use subject to its conditions. When you convey covered modified versions, the license requires compliance with its source-code and notice obligations. Section 13 also addresses users interacting with a modified version remotely over a network.
+The MIT License permits use, modification, distribution, sublicensing and commercial use, subject to preserving the copyright and permission notice. The software is provided without warranty.
 
 **Open source does not mean public domain.** Copyright in original source code and creative assets remains with their respective rightsholders, subject to the license grants. The AGPL license does not grant permission to use project trademarks, logos or branding. No trademark license is granted by this repository.
 
