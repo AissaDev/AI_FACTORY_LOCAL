@@ -266,6 +266,23 @@ The general idea of a local AI factory is not owned through copyright. The proje
 Build specialized AI. Keep control of your data.
 
 
+## Secure local container defaults
+
+The Docker Compose stack is intended for local development. Published service ports are bound to `127.0.0.1` by default, so PostgreSQL, Qdrant, RabbitMQ and the AI Engine are not exposed on every network interface. Compose also refuses to start PostgreSQL or RabbitMQ when their passwords are missing.
+
+Create a local environment file and generate unique credentials:
+
+```bash
+cp .env.example .env
+# Generate a password for PostgreSQL and paste it into POSTGRES_PASSWORD:
+openssl rand -hex 32
+# Generate a different password for RabbitMQ and paste it into RABBITMQ_PASSWORD:
+openssl rand -hex 32
+docker compose up -d
+```
+
+Keep `.env` private and never commit it. The example file intentionally contains empty password values. If a service must be reachable from another machine, change its host binding deliberately and place it behind an appropriately secured network boundary. Loopback binding and local credentials are development safeguards, not a production security configuration; authentication, TLS, backups, network policy and secret management still need to be designed for each deployment.
+
 ## First local model connection (Ollama)
 
 The Model Hub foundation can discover models from a local [Ollama](https://ollama.com/) runtime. Install and start Ollama on the same machine as the Spring Boot API, then pull at least one model:
@@ -358,6 +375,12 @@ When the AI Engine runs in Docker, `OLLAMA_ENGINE_BASE_URL` defaults to `http://
 The knowledge base identifier is a project UUID, so projects have separate Qdrant collections. The embedding model is part of the collection identity; use the same embedding model when indexing and querying.
 
 RAG grounding is not a guarantee against hallucinations. Review cited passages and verify critical answers. This increment supports text and Markdown only; PDF extraction, access control, document deletion, background indexing and durable chat history are follow-up capabilities.
+
+## Project discovery
+
+AI Factory Local is an open-source project for building local-first AI workflows with a React and TypeScript frontend, a Java 21 Spring Boot backend and a Python AI engine. It explores private AI infrastructure, local language-model workflows, dataset preparation, retrieval-augmented generation (RAG), model evaluation and controlled on-premises AI development. Review the implemented modules and documentation for the exact capabilities currently available; roadmap items are not presented as completed features.
+
+<!-- search-discovery-summary -->
 
 
 ## Evaluation Lab — compare local model responses
